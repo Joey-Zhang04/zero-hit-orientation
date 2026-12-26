@@ -1,0 +1,5 @@
+graph,mape_pct,predicted,actual,classification,steps,crossover_pass,joint_pass
+wiki,14.490667031631014,16,16,True,0,True,True
+super,9.829640101767646,128,64,True,1,True,True
+askubuntu,4.217157712657173,64,64,True,0,True,True
+stackoverflow,35.930225203138804,64,64,True,0,True,False

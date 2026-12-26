@@ -1,0 +1,123 @@
+{
+  "run_id": "exec_exp003_mvec_crossover_20261219",
+  "experiment": "exp003",
+  "cpu": {
+    "synthetic": 12,
+    "wiki": 48,
+    "super": 12,
+    "askubuntu": 12,
+    "stackoverflow": 12
+  },
+  "measured_stage_seconds": {
+    "synthetic": 47,
+    "askubuntu": 58,
+    "super": 118,
+    "stackoverflow": 875,
+    "wiki": 435
+  },
+  "stage_total_seconds": 1533,
+  "budget_seconds": 1200,
+  "mape_pct": 16.11692251229866,
+  "mape_pass": false,
+  "crossover_pass": 4,
+  "graph_joint_pass": 3,
+  "gate": "FAIL",
+  "gates": [
+    {
+      "graph": "wiki",
+      "mape_pct": 14.490667031631014,
+      "predicted": 16,
+      "actual": 16,
+      "classification": true,
+      "steps": 0,
+      "crossover_pass": true,
+      "joint_pass": true
+    },
+    {
+      "graph": "super",
+      "mape_pct": 9.829640101767646,
+      "predicted": 128,
+      "actual": 64,
+      "classification": true,
+      "steps": 1,
+      "crossover_pass": true,
+      "joint_pass": true
+    },
+    {
+      "graph": "askubuntu",
+      "mape_pct": 4.217157712657173,
+      "predicted": 64,
+      "actual": 64,
+      "classification": true,
+      "steps": 0,
+      "crossover_pass": true,
+      "joint_pass": true
+    },
+    {
+      "graph": "stackoverflow",
+      "mape_pct": 35.930225203138804,
+      "predicted": 64,
+      "actual": 64,
+      "classification": true,
+      "steps": 0,
+      "crossover_pass": true,
+      "joint_pass": false
+    }
+  ],
+  "max_relative_error": 0.0,
+  "float64_checks": 1290,
+  "parameters": {
+    "1": {
+      "setup_ns": 9.399345088261127,
+      "prop_ns": 1.7653244737945208,
+      "flip_ns": 7.713500328224972,
+      "training_rms_relative": 0.30170918470579294,
+      "design_rank": 4
+    },
+    "16": {
+      "setup_ns": 25.857707868952552,
+      "prop_ns": 4.927817423736645,
+      "flip_ns": 7.2669090939784216,
+      "training_rms_relative": 0.26769628404388585,
+      "design_rank": 4
+    },
+    "64": {
+      "setup_ns": 53.54844951165176,
+      "prop_ns": 14.07641593806033,
+      "flip_ns": 16.657035437817562,
+      "training_rms_relative": 0.3220207489882422,
+      "design_rank": 4
+    },
+    "128": {
+      "setup_ns": 86.0359958696793,
+      "prop_ns": 26.60309005767553,
+      "flip_ns": 30.066614332452986,
+      "training_rms_relative": 0.3519036762552754,
+      "design_rank": 4
+    },
+    "256": {
+      "setup_ns": 158.15066747095457,
+      "prop_ns": 57.62901431761401,
+      "flip_ns": 59.49743528903035,
+      "training_rms_relative": 0.3429467430110522,
+      "design_rank": 4
+    },
+    "512": {
+      "setup_ns": 291.25645014327483,
+      "prop_ns": 115.90392136009696,
+      "flip_ns": 116.85721691594449,
+      "training_rms_relative": 0.32496007130068333,
+      "design_rank": 4
+    }
+  },
+  "mape_population": "72 equally weighted graph by width by modelled method medians",
+  "method_mape_pct": {
+    "static_degen": 18.29206250244001,
+    "ivme_static": 19.144778514433746,
+    "hf_fifo": 10.913926520022223
+  },
+  "wall_seconds": 1098,
+  "wall_budget_met": true,
+  "summed_job_budget_met": false,
+  "budget_convention": "1200s wall time across independently pinned single-thread graph processes. Summed job seconds reported separately."
+}

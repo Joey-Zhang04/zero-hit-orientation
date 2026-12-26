@@ -1,0 +1,14 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{View maintenance.}
+DBToaster compiles higher-order deltas~\cite{koch2014dbtoaster}, Differential Dataflow timestamps differences~\cite{mcsherry2013differential}, and F-IVM pairs factorized views with algebraic payloads~\cite{nikolic2018fivm,kara2023fivm_vldbj}; our policy transfers terms between key delta coefficients as bursts shift. Dynamic conjunctive, hierarchical, and theta-join analyses~\cite{berkholz2017answering,kara2019ivme,idris2017dynamic,idris2020general}, foreign-key propagation limits~\cite{wang2020fk}, intermediate-free change propagation~\cite{wang2023cpwj}, and dynamic conjunctive aggregates~\cite{wang2026dynagg} link maintenance cost to query shape, whereas we fix a bilinear query and compare static and online orientations.
+
+\paragraph{Dynamic orientations.}
+Bounded out-degree lists support sparse graphs~\cite{brodal1999}, adjacency~\cite{kowalik2007adjacency}, matching~\cite{he2014dynamic}, worst-case updates~\cite{kopelowitz2014orienting}, dense subgraphs~\cite{bhattacharya2015space}, and dominance counts~\cite{eppstein2009dominance}; we adapt reverse-cache ownership to payload updates with a tight FIFO bound.
+
+\paragraph{Competitive paging.}
+Unequal caches~\cite{sleator1985amortized} motivate the slack $K+1-d$, and Young~\cite{young1994online} studies loose competitiveness. Randomized marking~\cite{fiat1991marking,achlioptas2000competitive} and strongly competitive paging~\cite{mcgeoch1991strongly} use hit identities, while our permutation coupling bounds strict hit-oblivious policies and one vertex timestamp restores marking across separate phase boundaries; as in nonuniform paging~\cite{karlin1994randomized}, traversal and flipping have distinct prices.
+
+\paragraph{Execution costs and graph stores.}
+Worst-case optimal joins~\cite{ngo2018worst,freitag2020wcoj}, Diamond Hardened Joins~\cite{birler2024diamond}, and Shredded Yannakakis~\cite{bekkers2025yannakakis} defer expansion; parallel joins~\cite{hu2024dynamic} model network traffic, while we measure local SIMD transfers~\cite{neumann2011compiling,kersten2018everything}. Graph stores (LLAMA~\cite{macko2015llama}, Aspen~\cite{dhulipala2019aspen}, Teseo~\cite{deleo2021teseo}, Spruce~\cite{shi2024spruce}) optimize topology edits, whereas our entries shift owners on fixed graphs too.

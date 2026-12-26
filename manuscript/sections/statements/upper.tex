@@ -1,0 +1,11 @@
+\begin{theorem}[Block charging]
+\label{thm:upper}
+Under the update model and offline comparator of Section~\ref{sec:model}, fix integers $K\ge d\ge\alpha$, $d\ge1$, and any $d$-feasible offline start. Put $\gamma=(K+1)/(K+1-d)$ and $\lambda=\min(p,f)$. For every update stream the miss count $M$ and costs of $\AlgFIFO$ satisfy
+\begin{align*}
+M &\le \gamma(\OPTMone+\DeltaInit),\\
+\ALGMone &\le 2\gamma(\OPTMone+\DeltaInit),\\
+\ALGMtwo &\le 4\gamma(\OPTMtwo+\DeltaInit),\\
+\ALGvec &\le \frac{2(p+f)}{\lambda}\gamma(\OPTvec+\lambda\DeltaInit).
+\end{align*}
+Each optimum uses cap $d$ and the indicated cost model.
+\end{theorem}

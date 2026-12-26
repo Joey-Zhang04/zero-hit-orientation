@@ -1,0 +1,10 @@
+synthetic_start_epoch=1797680325
+stackoverflow_start_epoch=1797680548
+resume_start_epoch=1797680998
+resume_finish_epoch=1797681423
+wiki_start_epoch=1797680698
+elapsed_seconds=1098
+Pinned single-thread replays. Wiki used CPU 48, other graphs and synthetic used CPU 12.
+CPU CORE SOCKET NODE
+ 12   12      0    0
+ 48   48      1    3

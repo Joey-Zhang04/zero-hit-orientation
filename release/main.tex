@@ -1,0 +1,103 @@
+% The two editions share the complete paper and bibliography.
+\PassOptionsToClass{balance=true}{acmart}
+\documentclass[sigconf, nonacm]{acmart}
+\usepackage{pvldb}
+\renewcommand\vldbdoi{XX.XX/XXX.XX}
+\renewcommand\vldbpages{XXX-XXX}
+\renewcommand\vldbvolume{20}
+\renewcommand\vldbissue{1}
+\renewcommand\vldbyear{2027}
+\renewcommand\vldbauthors{Zuowei Zhang, Yule Zhang, and Lingjie Kong}
+\renewcommand\vldbavailabilityurl{https://github.com/Joey-Zhang04/zero-hit-orientation}
+\renewcommand\vldbpagestyle{plain}
+
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{graphicx}
+\usepackage{amsmath,amsthm}
+
+% Reserve text space on pages with multiple wide floats.
+\renewcommand{\dbltopfraction}{.74}
+\setcounter{dbltopnumber}{3}
+\setlength{\textfloatsep}{4.5pt plus 1.5pt minus 1.5pt}
+\setlength{\dbltextfloatsep}{4.5pt plus 1.5pt minus 1.5pt}
+\setlength{\floatsep}{4pt plus 1.5pt minus 1.5pt}
+\setlength{\dblfloatsep}{4pt plus 1.5pt minus 1.5pt}
+\setlength{\intextsep}{4.5pt plus 1.5pt minus 1.5pt}
+\setlength{\abovecaptionskip}{2.5pt}
+\setlength{\belowcaptionskip}{1pt}
+\emergencystretch=1.5em
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+
+\input{macros.tex}
+
+\title{Zero-Hit-Access Online Graph Orientation for Locality-Aware Incremental Join-Aggregate Maintenance}
+
+\ifdefined\ExtendedReport
+\subtitle{Technical report with extended proofs}
+\fi
+\author{Zuowei Zhang}
+\affiliation{%
+  \institution{University of Science and Technology of China}
+  \city{Hefei}
+  \country{China}
+}
+\email{zuowei.zhang@mail.ustc.edu.cn}
+
+\author{Yule Zhang}
+\affiliation{%
+  \institution{University of Science and Technology of China}
+  \city{Hefei}
+  \country{China}
+}
+\email{acabao666@gmail.com}
+
+\author{Lingjie Kong}
+\affiliation{%
+  \institution{University of Science and Technology of China}
+  \city{Hefei}
+  \country{China}
+}
+\email{konglingjie@mail.ustc.edu.cn}
+
+\begin{document}
+
+\input{sections/00_abstract.tex}
+
+\maketitle
+% Use inter-block spacing for the template's 3 mm artifact gap.
+\let\savedVspace\vspace
+\let\vspace\addvspace
+\vldbtopmatter
+\let\vspace\savedVspace
+
+\input{sections/01_intro.tex}
+\input{sections/02_model.tex}
+\input{sections/03_algorithm.tex}
+\input{sections/04_theory.tex}
+\input{sections/05_experiments.tex}
+\input{sections/06_related.tex}
+\input{sections/07_limitations_conclusion.tex}
+
+\ifdefined\ExtendedReport
+\appendix
+\input{sections/99_appendix_proofs.tex}
+\fi
+\clearpage
+% Show DOI resolver URLs, as in published PVLDB reference lists.
+\setlength{\bibsep}{1pt plus .2pt}
+\let\paperlink\href
+\renewcommand{\href}[2]{\paperlink{#1}{\nolinkurl{#1}}}
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}

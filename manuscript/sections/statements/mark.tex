@@ -1,0 +1,9 @@
+\begin{theorem}[Timestamp-assisted marking]
+\label{thm:mark}
+Under timestamp-assisted execution, $\AlgMark$ preserves the guarantees of Proposition~\ref{prop:invariants} with an additional $O(K)$ scan per eviction outside $\CostMone$. At $K=d\ge\alpha$, $d\ge1$, for every oblivious stream,
+\[
+\mathbb E[\ALGMone(\AlgMarkd,\sigma)]
+  \le 4H_d(\OPTMone(\sigma)+\DeltaInit),
+\]
+where $H_d=\sum_{i=1}^d 1/i$.
+\end{theorem}

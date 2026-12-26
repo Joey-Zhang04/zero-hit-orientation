@@ -1,0 +1,199 @@
+\section{Implementation and Experimental Setup}
+\label{sec:experiments}
+
+We test the invariants and charging bounds, measure how temporal order affects edge work, and predict elapsed time from operation counts. Methods share each replay's graph and order.
+
+\input{tables/tab_graphs.tex}
+
+\subsection{Intrusive and contiguous graph layouts}
+
+Our C++20 topology tests use intrusive records, whose handles survive reorientation and so enable deletion without a neighbor search. The fixed graphs instead use contiguous segments with a start, capacity, read position and length. Static scans are sequential, HF-FIFO pops from one segment and appends to another, and HF-Mark counts unmarked residents in a full segment and samples a uniform rank. Both representations incur the same logical $\CostMone$ charges, which omit victim selection.
+
+Each single-threaded benchmark ran pinned to an Intel Xeon Platinum 8336C core. We rebuilt layouts, reset payloads and randomized method order within each of five bulk repetitions. Throughput divides updates by median replay time, excluding construction; touch counts and per-update timings come from separate passes.
+
+\subsection{Temporal workloads and baselines}
+
+We stably sorted SNAP interactions~\cite{paranjape2017motifs,kumar2019predicting} by time and gave the two endpoint roles separate identifiers, including vertices first seen after the split. From the first $\lfloor N/2\rfloor$ of $N$ events we deduplicated pairs into unit-weight edges, keeping multiplicities as training frequencies. Each remaining event yields two updates in endpoint order and adds no edge. Table~\ref{tab:graphs} counts events before splitting.
+
+Scalar locality tests increment the requested value by one. Home is a degeneracy orientation and $K=2\alpha$ unless varied. Static Degeneracy keeps home, and Degree orients from the lower-degree endpoint. Following heavy/light partitioning~\cite{kara2020tods}, IVMe points from light to heavy at threshold $\lceil\sqrt{|E|}\rceil$ and keeps home within classes. Prefix orients from the less frequent endpoint in the training events, breaking ties by home, and then freezes. The hindsight oracle instead uses test frequencies, minimizing static touches edge by edge without a degree constraint. Unbounded Flip reverses every outgoing edge without eviction.
+
+\subsection{SIMD payload kernels and calibration}
+
+The seven vector methods are HF-FIFO, HF-Mark, Unbounded Flip, Prefix, the hindsight oracle and the two tested vector topology baselines, Static Degeneracy and IVMe; Degree appears only in scalar locality tests. We replayed the first $\min(2{,}000{,}000,U)$ of $U$ held-out updates per primary graph. The oracle uses frequencies from this segment, while Prefix retains its full training counts. All widths use the same updates and static orientations, and timing excludes plan construction, favoring reusable plans.
+
+The update position and vertex determine a vector of increments in $\{-1,0,1\}^D$. For $D\in\{1,16,64,128,256,512\}$, we apply SIMD within each payload~\cite{polychroniou2015simd} rather than across tuple batches~\cite{kersten2018everything}; for $D>1$, each instruction processes 16 aligned FP32 lanes.
+
+Propagation adds each neighbor vector to a running sum initialized from $\SigIn[x]$. A static edge adds the increment to its head's partial sum, while a reversed edge subtracts the old source value there. Eviction transfers a contribution between two partial sums without extending the query's dot product. Finalization saves the running sum at $x$ for the flipping policies, applies the increment and reduces a packed fused multiply-add (FMA) accumulator into the double-precision query total. Disassembly confirmed packed FMA and ZMM use at every vector width. Across all 450 calibration and 840 test runs, FP32 matched an independent FP64 reference exactly on these inputs, though we do not generalize exactness to arbitrary data.
+
+For each width we fit $\widehat T=c_{\rm setup}U'+c_{\rm prop}P+c_{\rm flip}F$ (in nanoseconds) across policies with $U'$ updates, $P$ traversals, and $F$ flips: a traversal reversal increments both $P$ and $F$, while an eviction increments only $F$. Combining uniform, edge-endpoint, and repeated-burst streams on a disjoint synthetic power-law graph across Static Degeneracy, Unbounded Flip, and FIFO at $K\in\{1,8,2\alpha\}$ yields 15 medians per width, fitted by nonnegative least squares on relative error and held fixed on all real traces.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_dichotomy_tightness.pdf}
+\caption{Finite star tests. (a) Each phase repeats its active order $d+65$ times; over 32 post-start phases, HF-Mark tracks $H_d$ (bars show one standard deviation). (b) The cyclic ratio after 128 rounds approaches the limiting bound.}
+\Description{Post-start work for the rotating star and the finite cost ratio for cyclic star streams at several capacities.}
+\label{fig:dichotomy}
+\end{figure*}
+
+\section{Verification, Locality, and Tail Bounds}
+\label{sec:locality}
+
+\input{tables/tab_verification.tex}
+
+We first verify the theory on finite instances and then measure locality, capacity effects and peak work.
+
+\subsection{Invariant and DP verification}
+
+Table~\ref{tab:verification} distinguishes traces from states and initial orientations. The verifier recomputes $Q$ and incoming sums by direct signed integer arithmetic. Across the 96-seed rotating-star sweeps (29,176,582 states) and dynamic programming (DP) runs, it inspected 29,322,717 states with zero discrepancies and zero incoming-edge or incident-record reads on all 29,094,916 hits. On a matching of 100 edges, the intrusive engine allocated 24,976 bytes at both $K=1$ and $100{,}000$. The path with $\alpha=d=K=1$ reached live degree two, whereas each inward-star adversary reached exactly $d$.
+
+For a static graph we enumerate feasible orientations as bit masks and, at each backward DP step, minimize the sum of atomic transition cost and suffix cost over all feasible successor masks. This gives $\OPTd$ from every start, to which we apply the initial disagreement charge. We tested short exhaustive sequences, periodic sequences and random extensions on edges, stars, a cycle and complete bipartite graphs, with $K/d$ up to ten and asymmetric weights $(p,f)=(1,7),(9,1),(2,3)$; all tested miss and work bounds held. Table~\ref{tab:verification} reports only disjoint regimes (10,356 additional potentially overlapping pairs across 24 regimes also showed zero violations).
+
+In the dynamic DP the masks range over live edges; we charge orientation changes only on surviving edges and allow the comparator to initialize a new edge in either direction. Each run first loads the star and switches a resident's home while the cache is full. The verifier checked the bound at all 54,000 prefixes and retained 36 final states, one per run, all of which satisfy the bound.
+
+\input{tables/tab1_adversary.tex}
+
+\paragraph{Cyclic and rotating star tests.}
+In the cyclic test at $d=K=4$, FIFO pays $29/3$ times the optimum after 128 rounds, approaching ten (Figure~\ref{fig:dichotomy}b). The rotating test instead illustrates the value of remembering hits on a fixed sequence. Each new phase promotes the absent leaf to the front and drops the last active leaf, and each cycle visits the $d$ active leaves in order with inverse pairs. Both exact rational evaluation and replay use $d+65$ cycles per phase, and the order is independent of eviction randomness. This construction differs from the independent random permutations used to hide the cold set in Theorem~\ref{thm:oblivlb}.
+
+Keeping active leaves inward costs $d$ initially, then two fused touches per transition (one cold miss with admission and one eviction), which is optimal: a phase without a zero-cost cycle alone costs at least $d+65>d+2\cdot32$. Otherwise every phase has a cycle with all $d$ active leaves inward, forcing $d$ initial changes and two between consecutive such cycles. Table~\ref{tab:adversary} divides post-start work by $2\cdot32$. HF-FIFO misses $d$ times per phase, and at $d=16$ random eviction (HF-Rand) averages $16.502$ compared with $3.417$ for HF-Mark, close to $H_{16}\simeq3.381$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_locality_tails.pdf}
+\caption{Temporal locality at $K=2\alpha$. (a) Ratios use FIFO work in chronological order as the denominator. (b) FIFO reduces the maximum number of touches per update on each primary graph. The vertical scale is logarithmic.}
+\Description{Grouped bars compare static orientations, shuffled sequences and a hindsight oracle. The tail panel contrasts the maxima for Unbounded Flip and FIFO with FIFO's 99th percentile.}
+\label{fig:locality}
+\end{figure*}
+
+\input{tables/tab2_locality.tex}
+
+\subsection{Temporal locality, capacity, and peak work}
+
+Across 1,493,817,696 scalar updates, every answer matched an independent reference. Permuting held-out events five times (keeping each event's two updates paired) leaves every fixed orientation's edge work unchanged while testing FIFO's sensitivity to temporal order.
+
+On every primary graph, HF-FIFO reduces touches by $1.79$--$2.81\times$ relative to the best non-oracle static baseline and by $1.87$--$2.44\times$ relative to median shuffled FIFO (Table~\ref{tab:locality}). Even the hindsight orientation costs $1.13$--$1.57$ times as much, so static frequencies alone cannot reproduce the benefit of adapting to order.
+
+Figure~\ref{fig:locality}b compares peak per-update touches against Unbounded Flip: on Wiki-Talk the maximum drops from 5,206 to 254 touches ($20.50\times$), and even the smallest primary reduction, from 626 to 105 on Ask Ubuntu ($5.96\times$), exceeds $5\times$. On supplemental MathOverflow$^{\dagger}$, mean touches still drop by more than $1.5\times$, while the maximum falls from 425 to 150 ($2.83\times$).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_mvec_crossover.pdf}
+\caption{HF-FIFO throughput relative to the faster of Static Degeneracy and IVMe, to Prefix and to the oracle. Vertical markers locate the measured Prefix crossover. Each panel reports runtime MAPE across four methods and six widths.}
+\Description{Measured speedups against three reference plans and predicted speedup against the faster of Static Degeneracy and IVMe.}
+\label{fig:crossover}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig5_capacity_policy.pdf}
+\caption{(a) FIFO capacity relative to $K=\alpha$. (b,c) Touch savings and bulk time relative to HF-FIFO at matching capacity. (d) Total inspections during victim selection; HF-FIFO makes none. Plus signs show HF-Mark ratios from the full-suite scalar replay.}
+\Description{HF-Mark and HF-LRU save touches at both capacities but spend more time than HF-FIFO. Scan counts are per full scalar trace.}
+\label{fig:capacity}
+\end{figure*}
+
+\paragraph{Capacity and replacement.}
+Raising FIFO capacity from $\alpha$ to $2\alpha$ cuts mean touches $9.00$--$15.59\%$ (Figure~\ref{fig:capacity}a); $4\alpha$ reaches $13.26$--$22.21\%$ while raising peak touches $1.77$--$1.89\times$ over $\alpha$ (Wiki-Talk: $207\to 254\to 366$).
+
+In the full-suite scalar benchmark, HF-Mark saves $2.60$--$3.81\%$ of HF-FIFO's touches at $\alpha$ while taking $1.93$--$3.31\times$ as long, and at $2\alpha$ it saves $1.39$--$2.49\%$ at $1.77$--$2.91\times$ the time.
+
+\paragraph{Timestamp-based LRU control.}
+To compare HF-Mark against least recently used replacement (HF-LRU), we randomized all six policy--capacity configurations on one pinned core across five full-trace repetitions per graph. A separate instrumented replay verified every query against an independent fixed orientation and counted victim inspections; HF-FIFO and HF-Mark reproduced the exact mean and maximum touches from the full-suite replay in all eight graph--capacity cells.
+
+HF-LRU writes the same timestamp as HF-Mark on every update, including pure hits, and evicts the least recently updated tail (FIFO on ties). Examining a timestamp counts as one inspection: HF-LRU scans all $K$ entries, while HF-Mark counts eligible residents and then scans to the chosen unmarked rank (resetting when none remain). Across eight graph--capacity configurations, HF-Mark made 4,854,923,107 inspections and HF-LRU 3,479,845,581, whereas HF-FIFO dequeues in $O(1)$ time with none.
+
+HF-LRU saves $3.55$--$4.95\%$ of FIFO touches at $\alpha$ and $1.83$--$3.12\%$ at $2\alpha$, beating HF-Mark on touches in all eight cases and on time in seven (except Super User at $\alpha$). Peak work differs by at most one touch across policies, and HF-FIFO is fastest throughout: at $\alpha$, bulk time ratios to HF-FIFO are $1.90$--$3.32$ (HF-Mark) and $1.85$--$3.15$ (HF-LRU), and at $2\alpha$ they are $1.72$--$2.94$ and $1.65$--$2.58$. On Wiki-Talk at $K=73$, HF-LRU lowers mean touches from $6.476$ to $6.156$ while performing $554{,}090{,}805$ inspections, illustrating how fewer touches can coexist with higher total work alongside timestamp writes and queue shifts.
+
+\section{Vectorized Throughput and Systems Evaluation}
+\label{sec:throughput}
+
+\input{tables/tab3_crossover.tex}
+
+This section locates where touch savings become throughput gains, tests the runtime model, and varies the work per edge.
+
+\subsection{Vectorized throughput and crossover widths}
+
+We define $\Dstar$ as the first tested width at which HF-FIFO's unrounded throughput exceeds its comparator's. Against the faster of Static Degeneracy and IVMe, $\Dstar$ is $16,64,64,64$ in Table~\ref{tab:crossover} order, and Ask Ubuntu narrowly misses at 16 ($42.978$\,ms compared with $42.956$\,ms for IVMe). At 512 HF-FIFO reaches $1.20$--$1.79\times$ that baseline's throughput and $0.80$--$0.98\times$ the oracle's.
+
+Although Prefix uses only training events, it beats both Static Degeneracy and IVMe in all 24 graph--width cells, so using just these two baselines would overlook its lead. Against Prefix, HF-FIFO first wins at $64,128,64,64$ (Figure~\ref{fig:crossover}). On Wiki-Talk at 16 it loses all five repeats, attaining $0.931\times$ Prefix throughput with a median time of $251.23$ ms, between the $233.97$ ms of Prefix and the $263.73$ ms of IVMe. At 512 the four ratios reach $1.541,1.082,1.074,1.446$.
+
+Unbounded Flip skips eviction bookkeeping to run $1.032$--$1.135\times$ faster across all 24 payload cells, at $5.96$--$20.50\times$ higher peak scalar touches.
+
+\subsection{Cost-model accuracy and cache effects}
+
+We check whether the model places each crossover within one width step with pooled mean absolute percentage error (MAPE) below $15\%$. For HF-FIFO, Static Degeneracy, and IVMe, the model locates three crossovers exactly and predicts 128 instead of 64 on Super User. Pooled MAPE, which weights each graph--width--method cell equally, reaches $16.12\%$ over 72 medians.
+
+For Prefix, the same coefficients give $64,{>}512,{>}512,256$, where $>512$ denotes no predicted win on the grid, so only Wiki-Talk is within one step. Including Prefix raises pooled MAPE to $16.73\%$ over 96 medians, with 53 lying within the $15\%$ band (parity plots appear in the technical report).
+
+\paragraph{Close margins and crossover flips.}
+On Ask Ubuntu all 24 predictions fall inside the band, yet the model misses the Prefix crossover at $D=64$ (predicting $99.94$ and $94.98$ ms compared with measured medians $90.55$ and $91.14$ ms, where HF-FIFO wins four of five repeats). On Super User at $D=128$, even the slowest HF-FIFO run ($363.67$ ms) beats the fastest Prefix run ($371.65$ ms), yet the model predicts a loss.
+
+\ifdefined\ExtendedReport
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig6_model_residuals.pdf}
+\caption{Signed runtime error $100(\widehat T/T-1)$ for all 96 medians. Stack Overflow has 24 underestimates and $36.51\%$ MAPE.}
+\Description{Signed residuals by graph, method and width. Stack Overflow is the only panel with large negative errors throughout.}
+\label{fig:residuals}
+\end{figure*}
+\fi
+
+\paragraph{Rank preservation under underestimation.}
+All 24 Stack Overflow medians are underestimated (36.51\% MAPE; per-width residual bars appear in the technical report), illustrating why a large systematic error can preserve an ordering. On Stack Overflow at 512, predicted times for HF-FIFO and IVMe are $6.86$ and $8.04$ seconds, compared with actual times of $9.10$ and $15.17$ seconds. A single traversal price per width ignores differences in neighbor reuse and last-level cache pressure, consistent with the hardware counters in Section~\ref{sec:ext-eval}.
+
+\ifdefined\ExtendedReport
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_model_parity_bonus.pdf}
+\caption{(a) Predicted and measured replay time with a $15\%$ band around parity. (b) Maintaining four signed sums shifts the scalar throughput ratio toward HF-FIFO. Only Wiki-Talk and Ask Ubuntu cross parity.}
+\Description{Parity plot of 96 runtime medians and scalar comparisons against Static Degeneracy with one or four sums.}
+\label{fig:parity}
+\end{figure*}
+\fi
+
+\input{tables/tab4_scalar_bonus.tex}
+
+\subsection{Scalar regimes and multi-aggregate ablation}
+
+HF-FIFO loses every single-sum comparison in Table~\ref{tab:scalar}. The integer column uses full traces, while FP32 and the ablation use the payload benchmark prefixes. The ablation replaces one unweighted integer sum with four signed sums sharing vertex values; we compute weights from endpoint identifiers even on eviction and check all results by direct summation.
+
+Relative to Static Degeneracy, Wiki-Talk moves from $0.64\times$ to $1.22\times$ and Ask Ubuntu from $0.65\times$ to $1.02\times$ (Table~\ref{tab:scalar}), while Super User and Stack Overflow stay below parity. Because this experiment changes both weight computation and the number of sums, it cannot isolate the gain from sharing orientation work.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig7_ext_systems.pdf}
+\caption{Extended AVX-512F systems evaluation at $D=512$ (pinned Xeon 8336C; WT/SU/AU/SO = Wiki-Talk, Super User, Ask Ubuntu, Stack Overflow). (a) p99.99 latency ($\mu$s). (b) Time over HF-FIFO$_{2\alpha}$ across capacities ($0.5\alpha, 4\alpha$) and timestamp rules (Mark, LRU at $2\alpha$). (c) PMU LLC misses/update. (d) Periodic-Prefix update and re-orientation time over HF-FIFO.}
+\Description{Four-panel comparison of tail latency, wide-vector capacity and replacement policies, hardware LLC misses, and periodic prefix re-orientation.}
+\label{fig:ext-systems}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig8_ext_regime.pdf}
+\caption{Dynamic streams, batching, and regime map. (a) Intrusive HF-FIFO speedup over dynamic Home and Degree on insert-only and sliding-window streams ($D=64$). (b) Micro-batch speedup over Prefix ($D=512$). (c) Synthetic HF-FIFO/Prefix ratio by burst length $L$ and drift ($D=512$).}
+\Description{Three-panel evaluation of dynamic edge streams, micro-batch coalescing, and synthetic burstiness by hot-set drift.}
+\label{fig:ext-regime}
+\end{figure*}
+
+\subsection{Tail latency, PMU counters, and dynamic workloads}
+\label{sec:ext-eval}
+
+We run six single-threaded experiments on one pinned Xeon 8336C core (5-repeat bulk medians; 3-repeat PMU/dynamic medians; full tables in the companion report).
+
+\paragraph{Wall-clock tail latency.}
+Timing each update via \texttt{steady\_clock} at $D=512$ (Figure~\ref{fig:ext-systems}a), HF-FIFO cuts p99.99 latency $1.63$--$2.40\times$ below Flip ($66.8, 38.7, 25.8, 113.3$ against $109.0, 93.0, 51.7, 212.6\,\mu$s) and $>100\,\mu$s counts from $255/122/8/3{,}114$ to $7/1/1/1{,}130$; Prefix keeps the lowest p99.99 ($31.5, 11.9, 9.9, 39.3\,\mu$s), while HF-FIFO cuts median latency $1.15$--$4.71\times$ below Prefix.
+
+\paragraph{Wide-vector policy, capacity, and memory.}
+At $D=512$, wide propagation narrows HF-LRU$_{2\alpha}$ from $1.65$--$2.58\times$ (scalar) to $1.026$--$1.091\times$ HF-FIFO time (HF-Mark$_{2\alpha}$: $1.042$--$1.118\times$), yet HF-FIFO stays fastest among bounded rules on all four graphs at $D\in\{64,512\}$ (Figure~\ref{fig:ext-systems}b). Raising $K$ from $\max(1,\lfloor\alpha/2\rfloor)$ to $2\alpha$ cuts runtime $10.0$--$24.1\%$; $4\alpha$ saves $2.9$--$5.1\%$ more while raising scalar peaks $1.43$--$1.48\times$ over $2\alpha$ ($1.77$--$1.89\times$ over $\alpha$). Layouts use $9.5$--$51.3$\,MiB ($<1.6\%$ of $968$--$5{,}359$\,MiB payloads) and build in $4.0$--$46.3$\,ms (faster than Prefix).
+
+\paragraph{Hardware PMU cache analysis.}
+User-space \texttt{perf\_event\_open} counters (\texttt{CYCLES}, \texttt{INSTRUCTIONS}, and \texttt{CACHE\_MISSES}, architectural LLC misses on Xeon Ice Lake) at $D=512$ correlate with Stack Overflow's $36.51\%$ error (Figure~\ref{fig:ext-systems}c): synthetic calibration ($703$\,MiB) hits IPC $1.84$ ($23$ misses/update; $2.6$/traversal) and WT/SU/AU hit $1.09$--$1.16$ ($43$--$151$/update), whereas Stack Overflow ($2.68$\,GiB, $51\times$ the $54$\,MiB L3) falls to IPC $0.80$--$0.82$ ($418$--$509$ static misses/update). HF-FIFO has more misses/traversal ($24.8$ against IVMe's $15.8$) yet cuts misses/update to $323.6$ ($36.4\%$ below IVMe, $22.6\%$ below Prefix), contradicting a uniform traversal price.
+
+\paragraph{Dynamic topology streams.}
+With $215$K--$315$K edge insertions (and $104$K--$154$K half-stream sliding-window deletions) interleaved with $1$M updates at $D=64$ (orienting new edges from the lower-home-count endpoint, or lower degree for greedy dynamic Degree), intrusive HF-FIFO beats dynamic Home $1.12$--$1.36\times$ and dynamic Degree $1.03$--$1.35\times$ end to end (Figure~\ref{fig:ext-regime}a), with $5.3$--$14.2\times$ lower peaks than Flip.
+
+\paragraph{Periodic-Prefix and micro-batching.}
+Re-orienting Prefix from the prior $W$-update window ($W\in\{100\text{K},500\text{K},1\text{M}\}$, $D=512$; zero rebuilds on AU at $1$M) trails HF-FIFO even without rebuilds; with $\SigIn$ recomputation, $W=100\text{K}$ runs $2.35$--$3.87\times$ slower across all four graphs (WT and SO in Figure~\ref{fig:ext-systems}d). Under a batched query contract (refreshing $Q$ once per batch of $B\le 512$ updates by coalescing duplicate vertex deltas at $D=512$), $B=512$ removes $30$--$49\%$ of updates: HF-FIFO keeps $1.15\times$ over Prefix on WT/SO, while $B\ge 128$ absorbs short bursts on SU/AU ($0.88$--$0.95\times$, Figure~\ref{fig:ext-regime}b).
+
+\paragraph{Regime map, MathOverflow, and 63.5M horizon.}
+On $120$K-vertex/$240$K-edge synthetic power-law streams ($5$K hot vertices shifted $0/50/100\%$, $D=512$; Figure~\ref{fig:ext-regime}c), HF-FIFO beats Prefix for $L\ge 4$ without drift ($1.26$--$3.43\times$) and at $L=1$ under $50$--$100\%$ drift ($1.05$--$1.18\times$; up to $2.70\times$ at $L=32$). On MathOverflow, HF-FIFO beats Degeneracy/IVMe ($1.22\times$) and Prefix ($1.14\times$) at $D=16$, reaching $1.78\times/1.62\times$ at $D=512$. Projecting the post-5M tail of all $63.5$M Stack Overflow events onto the $703{,}198$ 10M-event vertices gives $41.98$M updates (five epochs): HF-FIFO keeps $2.47$--$2.50\times$ fewer touches than Prefix and peaks $312$--$325$ (Flip: $3{,}856$).
+

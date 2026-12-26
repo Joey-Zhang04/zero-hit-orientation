@@ -1,0 +1,27 @@
+\section{Introduction}
+\label{sec:intro}
+
+A dashboard joins user and item vectors through a weighted interaction table and sums the weighted inner products, a sum-product query~\cite{abo2016faq}. Revising a user's vector changes one term per incident item, so a materialized weighted sum of item vectors reduces the revision to one inner product. Each item update must then refresh that sum for every affected user. Which endpoint should own each contribution?
+
+Incremental view maintenance (IVM) reuses auxiliary views~\cite{gupta1993maintaining,gupta1995maintenance,koch2014dbtoaster}, factorization shares computations across result tuples~\cite{nikolic2018fivm,olteanu2015size,kara2023fivm_vldbj}, degree partitioning limits work per update~\cite{kara2020tods}, and bounded-outdegree orientations maintain incoming counts~\cite{eppstein2009dominance}. Taking an update-dependent perspective~\cite{hu2025update}, we ask when to transfer ownership as bursts move among keys.
+
+\paragraph{The price of a traversal.}
+On two million Stack Overflow updates, the static threshold orientation IVMe traverses 64.3 million edges while HF-FIFO traverses 26.1 million. At one float per vertex, the static scan finishes faster ($0.2165$\,s compared with $0.3944$\,s), but at 512 floats the order reverses ($15.17$\,s for IVMe and $9.10$\,s for HF-FIFO), because wider payloads raise the cost of each visit~\cite{polychroniou2015simd,kersten2018everything} and make reversals worth their price. IVMe and Static Degeneracy decide from the graph alone, while a system that builds the graph from an event log can retain key frequencies over the same interval. Our Prefix baseline uses these counts to orient each edge once before seeing any test update. At width 512, HF-FIFO achieves $1.67\times$ the throughput of IVMe (the faster topology-only vector baseline) and $1.45\times$ that of Prefix.
+
+\paragraph{Caching without a hit notification.}
+We point each edge toward the endpoint that uses the other endpoint's precomputed contribution. An update at the tail visits the edge; reversing it then saves work on the next update at the same key. Unbounded Flip, which reverses every visited edge, can leave a hub with all edges outgoing, so its next update pays for the whole burst. We instead limit reversals per vertex and reserve each displaced edge's home position.
+
+Unlike classical paging~\cite{sleator1985amortized,fiat1991marking}, the replacement policy does not observe which edge just helped. A key with no outgoing edges uses a single vector sum, and reading contributing edge identities would forfeit this fast path. Recovering marking without following an incoming pointer is subtle, and even proving a lower bound requires care because the payload itself might reveal a past request.
+
+Consider two residents of a full cache. A burst of updates to one resident leaf can change the query on every step and still leave its final payload exactly as it was, so a policy that learns nothing from hits has no basis for protecting the recently active leaf. A single timestamp on that leaf tells whether it has been active since the cache last reset. Each cache can consult it at eviction time, even when many caches would have had to process the same hit.
+
+\paragraph{Contributions.}
+We bound live out-degree and separate edge cost from victim selection.
+\begin{enumerate}
+\item \emph{Representation.} Bounded reverse caches maintain exact answers in linear space with at most $2\alpha+K$ fused edge touches under $\CostMone$ (excluding victim-selection scans; Section~\ref{sec:algorithm}).
+\item \emph{Competitive cost.} Charging blocks between flushes accounts for initial offline advantage; cyclic streams match the FIFO factor $2(K+1)/(K+1-d)$ asymptotically, below four at $K=2d$ (Section~\ref{sec:theory}).
+\item \emph{Hidden hits.} Inverse update pairs erase numerical hit evidence, yielding a $d/4$ randomized lower bound on inward stars at live cap $d$ (Section~\ref{sec:randomized}).
+\item \emph{Recovering marks.} One vertex timestamp records last updates independently of degree, achieving expected $4H_d$ cost against oblivious streams at live cap $d$ on stars and $\alpha+d$ in general (Section~\ref{sec:randomized}).
+\item \emph{Topology changes.} Edge lifetimes isolate insertions, deletions, and home switches maintained by an external algorithm (Section~\ref{sec:dynamic}).
+\item \emph{Evaluation.} On fixed graphs, HF-FIFO beats the two tested topology-only vector plans (Static Degeneracy, IVMe) at widths 16 or 64 and Prefix at 64 or 128; extended tests cover Periodic-Prefix, dynamic streams, micro-batching, PMU counters, and tail latency (Sections~\ref{sec:locality}--\ref{sec:throughput}).
+\end{enumerate}

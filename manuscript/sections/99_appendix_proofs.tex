@@ -1,0 +1,81 @@
+\section{Record Operations and Lifetime Accounting}
+\label{app:proofs}
+
+Sections~\ref{sec:theory} and~\ref{sec:randomized} give the full competitive proofs for a fixed graph. This appendix justifies the implementation assumptions on which those proofs rely and details the charging argument for a changing home orientation.
+
+\subsection{Record-level induction for Proposition~\ref{prop:invariants}}
+\label{app:proof_invariants}
+\begin{proof}
+We store two disjoint intrusive lists per vertex, and an edge with home $u\to v$ occurs exactly once, either in $\Hact[u]$ with reverse bit clear or in $C[v]$ with reverse bit set. The owner of a list is the current tail of all its edges. At a step boundary each list's count equals its length, its first and last pointers are null exactly when empty, consecutive records link to each other in both directions, and both outer links are null. In addition to these storage conditions, the invariant requires $|C[v]|\le K$, exact incoming sums, and exact $Q$.
+
+\emph{Initialization.} Start with empty lists and install every home edge by appending to its tail's active list. Adding $w_eV[u]$ to the head sum and $w_e\langle V[u],V[v]\rangle$ to the aggregate once per edge, which can be omitted for zero initial payloads, establishes all conditions with no reverse entries.
+
+\emph{Record transfer.} Before unlinking, we snapshot both links and the owner. If the predecessor exists, its next link is redirected to the successor; otherwise the owner's first pointer is replaced by the successor. Symmetrically, the successor's previous link or the owner's last pointer is redirected to the predecessor, and the count is decremented. This handles an interior record, an end record and a singleton, in the last case nulling both header pointers. To append, we set the record's previous link to the old last pointer and its next link to null, redirect the old last record's next link (or the first pointer of an empty list) to the new record, replace the last pointer, increment the count, and set the reverse bit according to the destination. Thus an unlink followed by an append preserves the partition and all list conditions after the transfer.
+
+For a live edge $a\to b$, reverse its contribution at the current payload values by applying
+\[
+ \SigIn[b]\gets\SigIn[b]-w_eV[a],
+ \qquad
+ \SigIn[a]\gets\SigIn[a]+w_eV[b].
+\]
+All other incoming sums are unchanged, and because the weighted inner product is symmetric in its two arguments, so is $Q$. After a flip, the record moves to its other legal owner list.
+
+\emph{Exhaustion of the incident cases.} Consider an update to $x$, and classify edges by their state before the update. Throughout the two loops, every payload retains its old value.
+\begin{enumerate}
+\item A record of $C[x]$ has home $u\to x$ and live direction $x\to u$. The first loop transfers it to $\Hact[u]$, subtracting $w_eV[x]$ from $\SigIn[u]$ and adding $w_eV[u]$ to $\SigIn[x]$. Its destination is an active home list, whose size cannot exceed the number of home edges at $u$.
+\item A record of $\Hact[x]$ has home and live direction $x\to y$. The second loop first makes room in $C[y]$ if necessary, then subtracts $w_eV[x]$ from $\SigIn[y]$, adds $w_eV[y]$ to $\SigIn[x]$, and transfers the record to $C[y]$. Distinct records of $\Hact[x]$ have distinct destinations by simplicity.
+\item When $C[y]$ is full, its victim has home $z\to y$ and live direction $y\to z$. We have $z\ne x$, since the sole edge between $x$ and $y$ is still in $\Hact[x]$. The eviction subtracts $w_eV[y]$ from $\SigIn[z]$ and adds $w_eV[z]$ to $\SigIn[y]$ using the victim's weight. Returning this record to $\Hact[z]$ can therefore neither trigger another eviction nor refill either loop at $x$.
+\item An incoming edge at $x$ is neither an outgoing record nor a possible victim by the previous case. Its contribution is unchanged, and the only nonincident edges that flip are the victims in case~3.
+\end{enumerate}
+
+Thus both loops process precisely their original lists, and at the end all incident edges point to $x$. The final arithmetic first adds
+\[
+ \langle\Delta,\SigIn[x]\rangle
+   =\sum_{e=\{x,y\}\in E}w_e\langle\Delta,V[y]\rangle
+\]
+to $Q$, then sets $V[x]\gets V[x]+\Delta$. This is the entire change of the bilinear form. Because no partial sum depends on $V[x]$ in the final orientation, the payload write preserves every partial sum. When both lists start empty, no record transfer or victim inspection takes place, and the same arithmetic remains valid using only the vertex header and aggregate.
+
+\emph{Bounds.} Let $s=|\Hact[x]|$ and $h=|C[x]|$ at entry. Each of the $s+h$ traversed edges flips exactly once, and there are at most $s$ further flips of distinct victims, so $\CostMone\le2s+h$ and $\CostMtwo\le3s+2h$. Substituting $s\le\alpha$ and $h\le K$ proves the bounds, and the live out-degree is the sum of the two list lengths. The two vector fields and a constant number of header fields per vertex occupy $O(|V|D)$ space. One record per edge, including records in reverse caches, occupies $O(|E|)$ space, and the marking variant only adds constant header fields and temporary sampling state.
+\end{proof}
+
+\subsection{Detailed proof of Proposition~\ref{prop:dynamic}}
+\label{app:proof_dynamic}
+\begin{proof}
+We check both the structural operations and their effect on the accounting. Throughout, the home orientation is fixed between topology changes, and the graph is simple at update boundaries.
+
+\emph{Structural changes.} Inserting $u\to v$ allocates one fresh record in $\Hact[u]$ and increments the home counter at $u$. The additions to $\SigIn[v]$ and $Q$ are precisely the new summands. To erase an edge, we retain its old fields, unlink it from the unique owner, and use the old reverse bit to identify the live head: if the bit was clear, we subtract $w_eV[u]$ from $\SigIn[v]$, and otherwise $w_eV[v]$ from $\SigIn[u]$. In either case we remove the same weighted inner product from $Q$ and decrement the old home tail's counter before releasing the record. The link argument above covers deletion from the middle of a reverse queue without disturbing the order of surviving records.
+
+A switch from home $u\to v$ to $v\to u$ first unlinks from $\Hact[u]$ or $C[v]$. In the former case it performs the two sum changes for the live flip; in the latter the live edge already points $v\to u$ and both sums stay unchanged. It then transfers one home count from $u$ to $v$, swaps the stored endpoints, and appends to $\Hact[v]$ with reverse bit clear. Since no endpoint pair or payload has changed, $Q$ stays fixed. This procedure uses no free reverse slot, may release one, and cannot start a chain of evictions. After all switches the external home bound and reverse capacity again imply live out-degree at most $\alpha+K$. The old owner's list need never be searched because both the owner and the links are determined by the record.
+
+\emph{Lifetime tokens.} Each edge present initially, each insertion and each switch starts a token with a fixed home. Deletion ends a token, and a switch also ends the old token for that edge. Tokens are accounting identifiers and need no persistent storage. We attribute every offline fused service or flip unit on an existing edge to the home head of its current token, using the old token for a surviving edge flipped at a switch. We charge the insertion and deletion fees separately and write $A$ for the total of those attributed units, so that
+\[
+ \OPTd=A+|\Eins|+|\Edel|.
+\]
+If a token is alive from a boundary through its miss, its home is fixed throughout, so any paid offline change to the edge in that interval is therefore attributed to the required home head, including a change during a topology step on another edge.
+
+\emph{FIFO spacing.} Fix a head $v$ and a self-update interval $I_j$ as in Theorem~\ref{thm:upper}, now also including any intervening topology steps. A token missing twice in that interval must have left $C[v]$ by a capacity eviction between the two misses, because a deletion or switch would terminate it. Suppose it entered at miss $i$ and was evicted at miss $i'$. At eviction the token was oldest in a full cache, so all $K-1$ other residents behind it must have entered on distinct misses strictly between $i$ and $i'$, since no topology operation appends to a reverse queue. Thus $i'\ge i+K$, and the next miss of this token is at index at least $i+K+1$. Hence every group of at most $K+1$ consecutive misses has distinct tokens, even when the same physical endpoint pair is deleted and reinserted.
+
+\emph{Full blocks.} Use exactly the same group boundaries as in the static proof. For a full block assigned steps $T$, split its tokens into $a$ alive just before $T$ and $b$ born during $T$, so $a+b=K+1$. The first $a$ are distinct edges at that boundary, each surviving with fixed home until its miss; at most $d$ of them point out of $v$ offline, and each of the others forces a traversal or flip during $T$, including any proactive flip. Write $A_v(T)$ for the attributed charge, and $N_v(T)$ for births by insertion or switch with head $v$ during $T$. The $b$ remaining tokens have distinct birth events, giving
+\[
+ A_v(T)+N_v(T)\ \ge\ a-d+b=K+1-d.
+\]
+The same split applies to a leading group of size $r_j$. Each pre-existing token reversed offline contributes one disagreement at the initial boundary and forces a traversal or flip on the preceding self-update at a later boundary, whereas each other pre-existing token forces a unit in the group. The result is $r_j\le A_v(T)+N_v(T)+b_j$, with $b_j$ the corresponding boundary credit from the static proof.
+
+\emph{Summation.} Assigned step ranges for any one head are disjoint and exclude its self-updates, and each offline unit and each birth have a unique head, so a step shared across projections causes no multiple charge. Summing, including the $|\Eins|+F$ noninitial births and the initial disagreement, gives
+\[
+ M\le\gamma(A+|\Eins|+F+\DeltaInit).
+\]
+A deletion or switch can remove a reverse resident without service but never inserts one, so $L+J\le M$ continues to hold. The home work includes switch normalizations, and counting also the common topology fees gives
+\begin{align*}
+ \ALGMone
+ &\le 2M+|\Eins|+|\Edel|+\Thome\\
+ &\le 2\gamma(\OPTd+F+\DeltaInit)
+      +|\Eins|+|\Edel|+\Thome.
+\end{align*}
+Since $2\gamma\ge1$, this implies the stated inequality. Dense vector arithmetic for a switch of a home-directed edge takes $\Theta(D)$ additional time outside the edge count.
+\end{proof}
+
+\section{Extended Systems Evaluation Tables}
+\label{app:ext-tables}
+Tables~\ref{tab:ext-systems}--\ref{tab:ext-dyn-pp} report the full per-graph measurements behind Section~\ref{sec:ext-eval}, collected strictly serially on a single pinned Xeon Platinum 8336C core (\texttt{runs/exp\_ext\_20261226/}).
+\input{tables/tab_ext_appendix.tex}

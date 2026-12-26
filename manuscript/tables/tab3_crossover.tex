@@ -1,0 +1,25 @@
+\begin{table*}[t]
+\centering
+\caption{Predicted/observed crossovers and HF-FIFO throughput ratios. Topology is the faster of Degeneracy and IVMe. MAPE covers those two and HF-FIFO, then Prefix. Unbounded Flip uses all widths for throughput and full scalar traces for peak work.}
+\label{tab:crossover}
+\footnotesize
+\setlength{\tabcolsep}{4.8pt}
+\renewcommand{\arraystretch}{0.91}
+\begin{tabularx}{\textwidth}{Xrrrrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Pred./obs.\ $\Dstar$}} & \multicolumn{3}{c}{\textbf{HF-FIFO at $D=512$ over}} & \multicolumn{2}{c}{\textbf{MAPE}} & \multicolumn{2}{c}{\textbf{Unbounded Flip / HF-FIFO}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}
+\textbf{Graph} & Topology & Prefix & Topology & Prefix & Oracle & Three & Four & Throughput & Peak M1 \\
+\midrule
+Wiki-Talk & $16/16$ & $64/64$ & \textbf{1.787}$\times$ & \textbf{1.541}$\times$ & 0.983$\times$ & 14.49\% & 15.79\% & 1.062--1.096$\times$ & 20.50$\times$ \\
+\rowcolor{pvldbSub}
+Super User & $128/64$ & $(>512)/128$ & \textbf{1.204}$\times$ & \textbf{1.082}$\times$ & 0.802$\times$ & 9.83\% & 10.38\% & 1.063--1.135$\times$ & 14.33$\times$ \\
+Ask Ubuntu & $64/64$ & $(>512)/64$ & \textbf{1.198}$\times$ & \textbf{1.074}$\times$ & 0.813$\times$ & 4.22\% & 4.23\% & 1.032--1.060$\times$ & 5.96$\times$ \\
+\rowcolor{pvldbSub}
+Stack Overflow & $64/64$ & $256/64$ & \textbf{1.668}$\times$ & \textbf{1.446}$\times$ & 0.927$\times$ & 35.93\% & 36.51\% & 1.050--1.083$\times$ & 6.53$\times$ \\
+\midrule
+\rowcolor{pvldbHi}
+\textbf{Geo. mean / Pooled} & --- & --- & \textbf{1.440}$\times$ & \textbf{1.268}$\times$ & 0.878$\times$ & \textbf{16.12\%} & \textbf{16.73\%} & 1.069$\times$ & \textbf{10.34}$\times$ \\
+\bottomrule
+\end{tabularx}
+\end{table*}

@@ -1,0 +1,71 @@
+\section{Home-Fixed Online Orientation}
+\label{sec:algorithm}
+
+\subsection{Home-plus-cache state representation}
+HF-FIFO and HF-Mark share one representation and update procedure. Both start from a home orientation $\HomeO$ with maximum out-degree $\alpha$, for example by repeatedly removing a minimum-degree vertex and directing its edges toward remaining vertices, as in sparse subgraph and clique listing~\cite{chiba1985arboricity,eppstein2010degeneracy}. Eppstein's incoming counts~\cite{eppstein2009dominance} correspond to $\SigIn$ with Boolean payloads and unit weights; here the owner of each term can change after every update.
+
+For a home edge $e=u\to v$, call $u$ its home tail and $v$ its home head, and the home class $\Ehome(v)$ consists of all edges with that home head. Between operations, only one of two lists can own $e$.
+\begin{itemize}
+\item If $e$ points home, the active list $\Hact[u]$ owns it, and its contribution $w_eV[u]$ appears in $\SigIn[v]$.
+\item If $e$ points back to $u$, the reverse cache $C[v]$ owns it, and $w_eV[v]$ appears in $\SigIn[u]$.
+\end{itemize}
+Each list thus enumerates edges \emph{leaving} its owner, and the union of the two lists at a vertex is exactly the set we can afford to inspect on its update. Neither list needs a search index. Because an edge's original position counts toward the home budget even while the edge is absent, the occupant of a full cache can always be sent home.
+
+The intrusive implementation gives each vertex two list headers with counts and end pointers, and an \texttt{EdgeRec} stores the home endpoints, weight, lifetime token, reversal flag and two links. Because the flag and endpoints select the header, a handle suffices to unlink the record in constant time, and one set of links serves both owners.
+
+\subsection{Zero-hit-access updates and eviction}
+Figure~\ref{fig:update} summarizes the update procedure. An update at $x$ first empties $C[x]$ by returning each edge to its home list and then drains $\Hact[x]$, making room in $C[y]$ for each active edge $x\to y$ before appending the newly reversed edge. If an eviction is needed, the victim's home tail $z$ is distinct from $x$ by simplicity, so the victim cannot replenish the list being drained (Figure~\ref{fig:arch}).
+\begin{figure}[t]
+\centering
+\scriptsize\ttfamily
+\begin{tabular}{@{}r@{\hspace{5pt}}l@{}}
+\toprule
+\lnum{1} & \textbf{def} update($x,\Delta,t$)\\
+\lnum{2} & \quad\textbf{if} rule = mark: $\mathrm{ts}[x]\gets t$ \quad\codenote{also on hits}\\
+\lnum{3} & \quad\textbf{while} $C[x]$ has head $e$: flip($e$)\\
+\lnum{4} & \quad\textbf{while} $\Hact[x]$ has head $e$:\\
+\lnum{5} & \qquad $y\gets e.v$ \quad\codenote{home head}\\
+\lnum{6} & \qquad\textbf{if} $|C[y]|=K$:\\
+\lnum{7} & \qquad\quad flip(victim($y,t$))\\
+\lnum{8} & \qquad flip($e$)\\
+\lnum{9} & \quad $Q\gets Q+\Delta\cdot\SigIn[x]$ \quad\codenote{all neighbors}\\
+\lnum{10} & \quad $V[x]\gets V[x]+\Delta$\\[2pt]
+\lnum{11} & \textbf{def} victim($y,t$)\\
+\lnum{12} & \quad\textbf{if} rule = fifo: \textbf{return} head($C[y]$)\\
+\lnum{13} & \quad $z\gets\varnothing$, $n\gets 0$ \quad\codenote{reservoir for HF-Mark}\\
+\lnum{14} & \quad\textbf{for} $e$ \textbf{in} $C[y]$:\\
+\lnum{15} & \qquad\textbf{if} $\mathrm{ts}[e.u]<\mathrm{epoch}[y]$:\\
+\lnum{16} & \qquad\quad $n\gets n+1$\\
+\lnum{17} & \qquad\quad\textbf{if} uniform($1,n$) $=1$: $z\gets e$\\
+\lnum{18} & \quad\textbf{if} $z\ne\varnothing$: \textbf{return} $z$\\
+\lnum{19} & \quad $\mathrm{epoch}[y]\gets t$ \quad\codenote{all marked}\\
+\lnum{20} & \quad\textbf{return} $C[y][\mathrm{uniform}(0,K-1)]$\\
+\bottomrule
+\end{tabular}
+\caption{Update and eviction in $\AlgFIFO$ and $\AlgMark$. A pure hit runs neither loop and reads no edge record.}
+\Description{The update drains the reverse cache and active home list before committing the aggregate. FIFO takes the oldest edge. HF-Mark samples uniformly among unmarked residents, resetting the epoch only if none remain.}
+\label{fig:update}
+\end{figure}
+
+For a live edge $a\to b$ of weight $w$, \texttt{flip} subtracts $wV[a]$ from $\SigIn[b]$, adds $wV[b]$ to $\SigIn[a]$, unlinks the record and appends it to the opposite list. Because all flips use the old values, $\SigIn[x]$ at line~9 contains the full weighted neighborhood, and its product with $\Delta$ (an inner product for vectors) equals the sum of the original incoming, reverse-cache, and active-home contributions established in Proposition~\ref{prop:invariants}. A pure hit skips both loops, and only $\AlgMark$ records its timestamp.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig0_architecture.pdf}
+\caption{Home lists and reverse caches. Evictions return directly to a home list, and a timestamp on hits lets $\AlgMarkd$ attain a $4H_d$ bound without reading incoming edges.}
+\Description{An active home edge moves into a reverse cache. On eviction the previous resident returns home without forcing another eviction. The second panel distinguishes strict and timestamp-assisted hits.}
+\label{fig:arch}
+\end{figure*}
+
+The two algorithms differ only in victim selection. Under FIFO, the queue head is the oldest resident, and an implicit hit leaves its position unchanged. Under HF-Mark, a resident with home tail $u$ is marked at $y$ if $\mathrm{ts}[u]\ge \mathrm{epoch}[y]$. Both fields are initially zero and steps start at one, so all residents are marked at the first overflow and line~19 starts a new phase. The current tail has just recorded time $t$ and remains marked when inserted, whereas all previous residents have earlier timestamps. Later overflows sample uniformly from unmarked entries; if none qualifies, a uniform list rank suffices after the reset. Either scan takes $O(K)$ time, while FIFO evicts in constant time.
+
+\input{sections/statements/invariants}
+\begin{proof}
+Initially every record is active at its home tail, and we compute the sums and $Q$ directly. Assume the list partition and the numerical state are exact just before the next step, and put $h=|\Hact[x]|$ and $c=|C[x]|$. The two loops move their respective $c$ and $h$ original records once each, and each of the $b$ evictions moves a distinct resident home, with $b\le h$. There is at most one insertion per destination and no secondary eviction.
+Each flip transfers exactly one summand between its endpoints using the unchanged payloads, so it preserves both the partition and the partial-sum invariant. By line~9 every incident edge enters $x$, so~\eqref{eq:delta} reduces to the displayed inner product in the code. Line~10 leaves all sums exact because none contains $V[x]$. This proves the induction, including $h=c=0$, when the algorithm inspects only vertex fields.
+
+Home lists have at most $\alpha$ entries by construction and each cache has at most $K$ by the order of eviction and insertion, so the live degree follows by addition. The two charges are $h+c+b$ and $2(h+c)+b$, respectively, and substituting $h\le\alpha$, $c\le K$ and $b\le h$ proves the bounds. Two vectors and constant metadata per vertex, plus one record per edge, suffice. The same reasoning applies to either victim rule.
+\end{proof}
+
+\paragraph{A burst at a leaf.}
+Take a unit-weight star with center $y$, leaves $a,b,c$ pointing to $y$, $K=2$, and scalar payloads $V[y]=s$, $V[a]=A$, $V[b]=B'$, $V[c]=C'$. Updating $a$ reverses its edge, leaving $\Hact[a]$ empty, $C[y]=[a]$, $\SigIn[a]=s$, and $\SigIn[y]=B'+C'$; a second increment $\delta$ at $a$ updates $Q$ by $s\delta$ without entering either loop. After updates to $b$ and $a$, $C[y]=[a,b]$. Updating $c$ under FIFO evicts $a$ back to $\Hact[a]$ (restoring $V[a]$ to $\SigIn[y]$) and installs $c$, leaving $C[y]=[b,c]$ without consulting other caches. Updating $y$ later flushes both cached edges before reading $\SigIn[y]$.

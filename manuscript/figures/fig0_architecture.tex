@@ -1,0 +1,52 @@
+\documentclass[tikz,border=2.2pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{libertine}
+\usepackage[libertine]{newtxmath}
+\definecolor{steel}{HTML}{2B5C8F}
+\definecolor{mist}{HTML}{F4F6F9}
+\begin{document}
+\begin{tikzpicture}[
+  x=1pt,y=1pt,>=stealth,draw=black,line width=.6pt,
+  font=\footnotesize,inner sep=0pt,outer sep=0pt,
+  heading/.style={font=\footnotesize\bfseries},
+  cell/.style={draw,minimum width=54pt,minimum height=22pt,fill=white},
+  lbl/.style={font=\scriptsize,align=center},
+  model/.style={cell,minimum width=100pt,minimum height=45pt,align=center}
+]
+% A pure hit bypasses the FIFO path, which is shown for an active home edge.
+\node[heading] at (123,87) {(a) Zero-hit-access update and FIFO eviction};
+\node[draw,minimum width=245pt,minimum height=17pt,fill=mist] at (123,68)
+  {Pure hit\quad $Q\gets Q+\langle\Delta,\Sigma^{\mathrm{in}}[x]\rangle$\qquad No edge reads};
+\node[cell] (src) at (28,31) {$H_{\mathrm{act}}[x]$};
+\node[cell,draw=steel,text=steel,fill=mist] (cache) at (123,31) {FIFO $C[y]$};
+\node[cell] (dst) at (218,31) {$H_{\mathrm{act}}[z]$};
+\draw[->,steel] (src.east) -- (cache.west);
+\draw[->] (cache.east) -- (dst.west);
+\node[lbl] at (75.5,40) {flip $e$};
+\node[lbl] at (75.5,23) {$y\to x$};
+\node[lbl] at (170.5,40) {evict $e'$};
+\node[lbl] at (170.5,23) {$z\to y$};
+\node[lbl] at (28,5) {Home edge};
+\node[lbl] at (123,5) {Capacity $K$};
+\node[lbl] at (218,5) {No cascade};
+
+\draw (250,0) -- (250,91);
+\begin{scope}[xshift=254pt]
+  \node[heading] at (123,87) {(b) Hit observability against an oblivious adversary};
+  \node[model] (obl) at (51,50)
+    {\textbf{Hit-oblivious}\\[.5pt]
+     \scriptsize No control writes on hits\\[2pt]
+     $\mathrm{CR}_{\mathrm{rand}}\ge d/4$\\[.5pt]
+     \scriptsize Degree cap $B=d$};
+  \node[model,draw=steel,fill=mist] (ts) at (195,50)
+    {\textbf{Timestamp-assisted}\\[.5pt]
+     \scriptsize $\mathrm{ts}[x]\gets t$\\[2pt]
+     $\mathrm{CR}(\textsc{HF-Mark}_d)\le 4H_d$\\[.5pt]
+     \scriptsize Cache size $K=d\ge\alpha$};
+  \draw[->,steel] (obl.east) -- (ts.west);
+  \node[lbl,text=steel] at (123,58) {$+1$ scalar};
+  \node[lbl] at (123,10) {Both models avoid incoming-edge reads on hits.};
+\end{scope}
+\end{tikzpicture}
+\end{document}

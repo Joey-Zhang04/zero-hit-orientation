@@ -1,0 +1,11 @@
+\section{Limitations and Conclusion}
+\label{sec:conclusion}
+
+\paragraph{Scope of the guarantee.}
+The two-owner argument covers orientation-based views (multiway terms can span more keys), and topology edits also pay for home maintenance.
+
+\paragraph{Choosing a policy.}
+Static adjacency wins for cheap scalar sums. For wider payloads, replay a sample with Prefix when a log exists: HF-FIFO beats Degeneracy/IVMe at $16/64/64/64$ (Table~\ref{tab:crossover}) and Prefix at $64/128/64/64$ ($1.074$--$1.541\times$ at $D=512$), plus Periodic-Prefix and dynamic baselines. Unbounded Flip leads throughput, Prefix keeps the lowest p99.99 ($9.9$--$39.3\,\mu$s), and HF-FIFO sits in between, cutting p99.99 $1.63$--$2.40\times$ below Flip ($25.8$--$113.3\,\mu$s).
+
+\paragraph{Conclusion.}
+Bounded reverse caches exploit temporal locality while capping hub work. HF-FIFO attains a tight fused-cost bound, and one vertex timestamp lowers the star ratio from linear to logarithmic at equal live capacity. On general graphs, HF-Mark uses up to $\alpha+d$ outgoing slots and scans residents, and both HF-Mark and HF-LRU trail HF-FIFO even at $D=512$. Achieving a logarithmic ratio at live cap $d$ on general graphs with only vertex timestamps and $O(1)$ eviction remains open.

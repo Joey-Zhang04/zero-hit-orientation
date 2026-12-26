@@ -1,0 +1,175 @@
+{
+  "run_id": "exec_exp001_invariants_20261219",
+  "experiment": "exp001",
+  "cpu": 14,
+  "measured_stage_seconds": {
+    "verification": 10,
+    "dynamic_dp": 2
+  },
+  "stage_total_seconds": 12,
+  "budget_seconds": 300,
+  "experimental_checks": "PASS",
+  "checks": 29322717,
+  "hits": 29094916,
+  "record_reads": 1802229,
+  "incoming_reads": 0,
+  "hit_reads": 0,
+  "q_mismatches": 0,
+  "sigma_mismatches": 0,
+  "dynamic_prefix_checks": 54000,
+  "dynamic_evictions": 1836,
+  "dynamic_full_switches": 570,
+  "dynamic_violations": 0,
+  "path_live": 2,
+  "matching_bytes": {
+    "1": 24976,
+    "100000": 24976
+  },
+  "matching_records": 100,
+  "random_graphs": 90,
+  "opt_regimes": 135,
+  "sequence_regimes": 70395,
+  "exact_start_cases": 867975,
+  "opt_violations": 0,
+  "cyclic_cases": 34,
+  "markov_degrees": [
+    2,
+    4,
+    8,
+    16
+  ],
+  "dynamic": {
+    "k": 8,
+    "alpha": 6,
+    "live_max": 8,
+    "checks": 19664,
+    "updates": 10479,
+    "hits": 7546,
+    "reads": 3882,
+    "hit_reads": 0,
+    "incoming_reads": 0,
+    "home": 2690,
+    "flush": 1192,
+    "evict": 0,
+    "peak_m1": 7,
+    "peak_m2": 14,
+    "insert": 3651,
+    "delete": 3642,
+    "switch": 1892,
+    "full_switch": 2,
+    "records": 9,
+    "bytes": 4416,
+    "m1_with_churn_and_switches": 13067,
+    "rhs_lower_bound": 296604
+  },
+  "adversary": [
+    {
+      "d": 2,
+      "policy": "fifo",
+      "trials": 1,
+      "post_start_m1_ratio": 2.0,
+      "post_start_sd": 0,
+      "full_m1_ratio": 1.9696969696969697,
+      "harmonic": 1.5
+    },
+    {
+      "d": 2,
+      "policy": "random",
+      "trials": 96,
+      "post_start_m1_ratio": 1.9847005208333333,
+      "post_start_sd": 0.2564943792853735,
+      "full_m1_ratio": 1.9548611111111112,
+      "harmonic": 1.5
+    },
+    {
+      "d": 2,
+      "policy": "mark_ts",
+      "trials": 96,
+      "post_start_m1_ratio": 1.501953125,
+      "post_start_sd": 0.09020860555649537,
+      "full_m1_ratio": 1.4867424242424243,
+      "harmonic": 1.5
+    },
+    {
+      "d": 4,
+      "policy": "fifo",
+      "trials": 1,
+      "post_start_m1_ratio": 4.0,
+      "post_start_sd": 0,
+      "full_m1_ratio": 3.823529411764706,
+      "harmonic": 2.083333333333333
+    },
+    {
+      "d": 4,
+      "policy": "random",
+      "trials": 96,
+      "post_start_m1_ratio": 3.8854166666666665,
+      "post_start_sd": 0.5883963393776193,
+      "full_m1_ratio": 3.715686274509804,
+      "harmonic": 2.083333333333333
+    },
+    {
+      "d": 4,
+      "policy": "mark_ts",
+      "trials": 96,
+      "post_start_m1_ratio": 2.0843098958333335,
+      "post_start_sd": 0.15844639116977666,
+      "full_m1_ratio": 2.0205269607843137,
+      "harmonic": 2.083333333333333
+    },
+    {
+      "d": 8,
+      "policy": "fifo",
+      "trials": 1,
+      "post_start_m1_ratio": 8.0,
+      "post_start_sd": 0,
+      "full_m1_ratio": 7.222222222222222,
+      "harmonic": 2.7178571428571425
+    },
+    {
+      "d": 8,
+      "policy": "random",
+      "trials": 96,
+      "post_start_m1_ratio": 7.958984375,
+      "post_start_sd": 1.3254088906389863,
+      "full_m1_ratio": 7.185763888888889,
+      "harmonic": 2.7178571428571425
+    },
+    {
+      "d": 8,
+      "policy": "mark_ts",
+      "trials": 96,
+      "post_start_m1_ratio": 2.7649739583333335,
+      "post_start_sd": 0.18837401373739182,
+      "full_m1_ratio": 2.568865740740741,
+      "harmonic": 2.7178571428571425
+    },
+    {
+      "d": 16,
+      "policy": "fifo",
+      "trials": 1,
+      "post_start_m1_ratio": 16.0,
+      "post_start_sd": 0,
+      "full_m1_ratio": 13.0,
+      "harmonic": 3.3807289932289937
+    },
+    {
+      "d": 16,
+      "policy": "random",
+      "trials": 96,
+      "post_start_m1_ratio": 16.501953125,
+      "post_start_sd": 2.710920791886932,
+      "full_m1_ratio": 13.4015625,
+      "harmonic": 3.3807289932289937
+    },
+    {
+      "d": 16,
+      "policy": "mark_ts",
+      "trials": 96,
+      "post_start_m1_ratio": 3.4166666666666665,
+      "post_start_sd": 0.25819888974716115,
+      "full_m1_ratio": 2.933333333333333,
+      "harmonic": 3.3807289932289937
+    }
+  ]
+}

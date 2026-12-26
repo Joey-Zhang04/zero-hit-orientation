@@ -1,0 +1,57 @@
+\documentclass[tikz,border=2.2pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{libertine}
+\usepackage[libertine]{newtxmath}
+\definecolor{steel}{HTML}{2B5C8F}
+\definecolor{mist}{HTML}{F4F6F9}
+\begin{document}
+\begin{tikzpicture}[
+ x=1pt,y=1pt,>=stealth,draw=black,line width=.6pt,
+ font=\footnotesize,inner sep=0pt,outer sep=0pt,
+ heading/.style={font=\footnotesize\bfseries},
+ small/.style={font=\scriptsize,align=center},
+ paid/.style={fill=mist,draw=steel,text=steel},
+ box/.style={minimum height=18pt,minimum width=54pt,draw}]
+\node[heading] at (123,108) {(a) Misses at a single home head $v$};
+\draw[->] (1,79) -- (245,79);
+\foreach \x/\time in {9/{t_j},232/{t_{j+1}}}{
+ \draw (\x,75) -- (\x,83);
+ \node[small] at (\x,91) {$\time$};
+}
+\node at (121,91) {Interval $I_j$ with $q_j$ misses};
+\draw[densely dotted] (9,74) -- (9,46);
+\draw[densely dotted] (232,74) -- (232,46);
+\node[box] (rem) at (41,56) {$r_j\le K$};
+\node[box,paid] (b1) at (103,56) {$K+1$};
+\node at (153,56) {$\cdots$};
+\node[box,paid] (b2) at (200,56) {$K+1$};
+\draw[->] (41,44)--(41,32);
+\draw[steel] (103,44)--(103,40)--(200,40)--(200,44);
+\draw[steel,->] (151.5,40)--(151.5,32);
+\node[small] at (41,18) {Reset credit or\\initial disagreement};
+\node[small,text=steel] at (154,18) {At least $K+1-d$ offline touches\\per full block};
+\begin{scope}[xshift=264pt]
+\node[heading] at (123,108) {(b) One round of a phase with hidden cold leaves};
+\node[small] at (125,92) {$x^{\pm}$ denotes $(x,+\Delta),(x,-\Delta)$. The cold set $C_r$ is fixed per phase.};
+\node[anchor=west] at (0,70) {Full $\tilde\pi_{r,i}$};
+\node[anchor=west] at (0,29) {Hot only};
+\foreach \x/\sym in {59/u,127/w}{
+ \node[box,minimum width=28pt,paid] at (\x,70) {$\sym^{\pm}$};
+ \draw[->,steel] (\x,58) -- (\x,41);
+ \node[box,minimum width=28pt,paid] at (\x,29) {$\sym^{\pm}$};
+}
+\node[box,minimum width=28pt] at (93,70) {$a^{\pm}$};
+\node[small] at (93,48) {cold hit};
+\node[small] at (93,29) {omitted};
+\node at (158,70) {$\cdots$};
+\node at (158,29) {$\cdots$};
+\draw[densely dashed] (175,16) -- (175,82);
+\node[box,minimum width=31pt] at (197,70) {$(z_{\tau^*})^{\pm}$};
+\node at (232,70) {$\cdots$};
+\node[small] at (210,48) {first cold miss};
+\node[small] at (210,29) {stop coupling};
+\node[small,text=steel] at (99,6) {Same state after each retained pair};
+\end{scope}
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,7 @@
+Linux 5.4.210-amd64 x86_64
+model name	: Intel(R) Xeon(R) Platinum 8336C CPU @ 2.30GHz
+g++ (Debian 12.2.0-14+deb12u1) 12.2.0
+Python 3.11.2
+2.3.2 1.17.1
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+99cc12b48ab83e9a0d315e5fe493b0d74ceef293822e786b3ae0f1e420d881ea  exp003

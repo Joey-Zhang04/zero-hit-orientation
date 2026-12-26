@@ -1,0 +1,35 @@
+\section{Problem Formulation and Observability Model}
+\label{sec:model}
+
+We define the query, hit interfaces and cost models.
+
+\subsection{Query and update stream}
+A simple bipartite graph $S=(V_A,V_B,E)$ represents a binary relation on two disjoint key domains; we write $V=V_A\cup V_B$, $n=|V|$, and $m=|E|$. Each edge $e=(a,b)$ has a fixed real weight $w_e$, so that signed interactions~\cite{leskovec2010signed}, for example, can give two neighbors contributions of opposite signs. Let $V[x]$ denote the $D$-dimensional payload of key $x$, with $V[a]=R(a)$ on the left and $V[b]=T(b)$ on the right. We maintain
+\begin{equation}\label{eq:query}
+Q=\sum_{(a,b)\in E} w_{ab}\langle R(a),T(b)\rangle.
+\end{equation}
+At step $t$ the input supplies a key $v_t$ and a vector $\Delta_t$ to add to its payload, and the new $Q$ must be available before the next request. We write $\sigma=(v_1,\ldots,v_U)$ when the increments are clear. The topology is fixed until Section~\ref{sec:dynamic}. We assume exact real arithmetic and $D\ge 1$; Section~\ref{sec:experiments} describes the separate numerical checks.
+
+An orientation $O$ chooses a tail and a head for each edge independently of its relational argument order. A directed edge $y\to x$ contributes $w_{xy} V[y]$ to the incoming sum $\SigIn[x]$. Let $N^+_O(x)$ be the set of outgoing neighbors of $x$. Immediately before a change of $\Delta$ at $x$, we have
+\begin{equation}\label{eq:delta}
+\delta Q=\left\langle\Delta,\;
+\SigIn[x]+\sum_{y\in N^+_O(x)} w_{xy}V[y]\right\rangle.
+\end{equation}
+This identity follows by subtracting the old term from the new term on each incident edge, and linearity in either endpoint permits the same procedure on both sides. If $x\to y$ remains in place, we must also add $w_{xy}\Delta$ to $\SigIn[y]$. A change in orientation thus transfers responsibility for the term between the two sums but never changes the value of the query on its own.
+
+\subsection{Hit observability classes}
+The service path evaluates the incoming part of~\eqref{eq:delta} without looking up the edges entering $x$. If $N^+_O(x)$ is empty, the update is a \emph{pure hit}: it takes $O(D)$ arithmetic and reads no edge record. Since this leaves open how much a policy can learn, we consider two interfaces.
+
+\paragraph{Strict hit-oblivious execution.}
+A pure hit changes only the numerical state required by the query and preserves the orientation, replacement state and position on the random tape. The next miss receives no request index, clock, hit count or other side channel. It may use the numerical state, in which a changed coordinate could identify a recently updated key, so our hard distribution restores that state after each pair of pure hits.
+
+\paragraph{Timestamp-assisted execution.}
+The update may additionally store $\mathrm{ts}[x]\gets t$ in one vertex word, even on a pure hit, and a future eviction can inspect this timestamp through a resident edge's endpoint. One write thus conveys information to several potential evictors without identifying any of them at hit time. The analysis treats timestamps as ordered integers.
+
+\subsection{Feasible orientations and cost model}
+An atomic step serves $v_t$ under $O_{t-1}$ and commits $O_t$. A live cap $B$ means that every committed orientation, including the initial one, has maximum out-degree at most $B$. The algorithm may swap several directions at once, and we impose no feasibility constraint on an ordering of the individual flips within this transition. The set $\OutSet_t$ consists of all edges leaving $v_t$ before service, and $\ChgSet_t$ is the set of undirected edges whose directions differ between the two orientations, so each flipped edge counts once. The three per-step charges are $\CostMone(t)=|\OutSet_t\cup\ChgSet_t|$, $\CostMtwo(t)=|\OutSet_t|+|\ChgSet_t|$, and $\CostMvec_{p,f}(t)=p|\OutSet_t|+f|\ChgSet_t|$ ($p,f>0$), fusing service with simultaneous flips, pricing them separately, or weighting propagation and reorientation differently. For instance, reversing one outgoing edge and evicting an unrelated resident costs $2$, $3$, or $p+2f$. All three omit common per-update vector work, victim selection, allocation, and memory stalls.
+
+\paragraph{Comparator.}
+For each cost, $\OPTd$ minimizes its sum over the entire stream knowing all future updates, subject to cap $d$. The offline algorithm may choose any atomic transition and can pay to flip an edge even when neither endpoint is requested, but it receives no free flips before service. Given an initial offline orientation $O'_0$, we account separately for its disagreement $\DeltaInit$ with the algorithm's home orientation $\HomeO$, that is, the number of edges pointing in different directions, which vanishes at a matched start. Subscripts $\CostMone$, $\CostMtwo$ and $\CostMvec$ on $\mathrm{OPT}$ or $\mathrm{ALG}$ specify the cost, with the comparator cap implicit.
+
+As in resource augmentation~\cite{kalyanasundaram2000speed}, we state the resource budget, here outgoing capacity, on both sides of a comparison. A competitive factor bounds total online cost relative to offline cost up to a stream-independent initial charge. Randomized upper bounds take expectation over internal choices for a fixed stream, to which the oblivious adversary commits independently of those choices~\cite{borodin1998online}. Our lower bound uses a distribution on such streams and averaging over fixed random tapes~\cite{yao1977probabilistic}.

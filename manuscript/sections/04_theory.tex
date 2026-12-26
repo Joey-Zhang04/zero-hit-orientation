@@ -1,0 +1,184 @@
+\section{Tight Deterministic Competitive Analysis}
+\label{sec:theory}
+
+We analyze HF-FIFO as a family of paging instances, one per home head. At head $v$, project each update of $u$ to a request for $u\to v$ if this edge belongs to $\Ehome(v)$. An absent edge misses, whereas a resident edge is an implicit hit even though the code never reads its record. Simplicity gives at most one request per head per update.
+
+Two features complicate paging analysis~\cite{sleator1985amortized}. First, offline can flip between requests or serve an edge and leave it at home. Second, each update of $v$ flushes the cache, and an additive charge for each partial block at a flush could grow linearly with the stream, so we use the comparator's cost at the flush instead.
+
+\subsection{Competitive upper bound for HF-FIFO}
+\input{sections/statements/upper}
+
+\begin{proof}
+Fix an optimal $\CostMone$ trajectory. Charge each unit to the home head of its edge, including flips of edges unrelated to the vertex being updated. Write $A_v(T)$ for the resulting charge at $v$ over steps $T$, $A_v$ for its total, and $\Delta_{0,v}$ for the initial disagreements on $\Ehome(v)$. Since the home classes partition $E$, it suffices to bound misses at each head by
+\begin{equation}\label{eq:perv}
+ M_v \le \gamma(A_v+\Delta_{0,v}).
+\end{equation}
+
+Let $t_1<\cdots<t_a$ be the update times of $v$, with $t_0=0$ and $t_{a+1}=U+1$. Every interval $I_j=(t_j,t_{j+1})$ starts with $C[v]$ empty. List its $q_j$ misses in time order, take the first $r_j=q_j\bmod(K+1)$ as one leading group, and split the rest into blocks of $K+1$ (Figure~\ref{fig:proof-timeline}a). Assign each nonempty group the steps after the previous group's last miss through its own last miss, starting just after $t_j$ for the first group and including intervening steps with no request at $v$; the steps after the final miss require no charge.
+
+\emph{Leading group.} The first $r_j\le K$ misses install distinct edges without eviction. Consider such an edge $u\to v$ and the offline direction just after $t_j$. If it points home, the comparator must either flip it before its request or traverse it on the update to $u$. Either event costs one unit inside the group's assigned steps, even if the traversal and flip are fused. If instead it points out of $v$, examine the boundary: for $j=0$ it contributes one initial disagreement. For $j>0$ it either already pointed out of $v$ before the update to $v$ and was traversed there, or was flipped at that update. Define
+\[
+ b_j=\begin{cases}
+ \Delta_{0,v} & j=0,\\
+ A_v(\{t_j\}) & j>0.
+ \end{cases}
+\]
+Since each unit used at the boundary belongs to a distinct edge, the group costs the comparator at least $r_j-b_j$ on its assigned steps.
+
+\emph{Full blocks.} FIFO needs at least $K$ further misses to evict a newly installed edge, and only a subsequent request can miss again on that edge, so any $K+1$ consecutive misses in $I_j$ concern distinct edges. At most $d$ point out of $v$ offline before the block's assigned steps $T$, and each remaining edge forces a traversal or flip during $T$, giving $K+1-d\le A_v(T)$, or $K+1\le\gamma A_v(T)$.
+
+The groups use disjoint time intervals and each boundary supplies credit only to the following leading group, so summing proves~\eqref{eq:perv} since $\gamma\ge1$. Putting the remainder last would lose the empty-cache argument and allow up to $d$ of its misses to be covered by edges already reversed offline.
+
+\emph{From misses to touches.} Over all heads, each miss installs one record, removed at most once by a flush or eviction; if $L$ and $J$ count records removed in these two ways, $L+J\le M$. Misses and flushes each traverse and flip the same edge, whereas an eviction flips a separate edge. Hence
+\begin{align*}
+ \ALGMone &= M+L+J \le 2M,\\
+ \ALGMtwo &= 2(M+L)+J \le 4M,\\
+ \ALGvec &= (p+f)(M+L)+fJ \le 2(p+f)M.
+\end{align*}
+On every trajectory the separate cost dominates the fused cost, and the weighted cost dominates $\lambda$ times it. Taking minima gives $\OPTMone\le\OPTMtwo$ and $\lambda\OPTMone\le\OPTvec$, proving all four inequalities.
+\end{proof}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_proof_timeline.pdf}
+\caption{Two ways to isolate paid requests. (a) A short leading group can use the preceding update to $v$ for credit, and every later block forces at least $K+1-d$ offline touches. (b) In the full permutation, deleting cold pairs preserves the state until the first cold miss, so only the prefix before that miss is coupled.}
+\Description{A timeline of disjoint FIFO miss groups and a second timeline comparing full permutations with permutations restricted to hot leaves.}
+\label{fig:proof-timeline}
+\end{figure*}
+
+\subsection{Matching deterministic lower bound}
+For matched starts, $K=2d$ gives fused ratio below four and $K=d$ gives $2(d+1)$. Because the live cap $B$ counts \emph{all} outgoing edges, we use a star whose leaves point to the center at home: the center has no home out-edges, each leaf has degree one, and FIFO attains $B=K$ when the cache fills.
+
+\input{sections/statements/detlb}
+
+\begin{proof}
+Call a leaf exposed if its edge currently points to the center. At each of $T$ steps some leaf is exposed under cap $B$ on $B+1$ leaves, and we request one such leaf, breaking ties by index. For a deterministic algorithm this recursively defines a fixed sequence that forces at least $T$ touches. By averaging, the $d$ most frequent leaves account for at least $dT/(B+1)$ requests. Offline, reverse those $d$ edges at the first step and keep them reversed. If the first request belongs to this set, service fuses with its flip; otherwise it counts among requests outside the set. Thus
+\[
+ \OPTMone \le d + T(B+1-d)/(B+1).
+\]
+Taking $T$ arbitrarily large proves the first bound, even allowing any fixed additive constant.
+
+For FIFO take $R$ repetitions of $(1,\ldots,K+1)$ and write $i_t$ for the leaf at step $t$. The first $K$ updates fill the cache in order at cost $K$. Just before each $t>K$ the queue contains $(i_{t-K},\ldots,i_{t-1})$. Indeed, $i_t$ is the unique absent leaf, so its request evicts $i_{t-K}$ and appends $i_t$, establishing the inductive step. These requests cost two each, whereas every round starts with at least $K+1-d$ exposed leaves offline, each charged by its request or an earlier flip in that round. Pinning any $d$ leaves as above gives the other inequality. Thus
+\begin{align*}
+ \ALGMone &= 2R(K+1)-K,\\
+ R(K+1-d)&\le\OPTMone\le R(K+1-d)+d.
+\end{align*}
+Dividing by $R$ and taking the limit proves exact tightness for FIFO; the universal deterministic bound at $B=K$ is half as large.
+\end{proof}
+
+\section{Randomized Bounds and Hit Observability}
+\label{sec:randomized}
+
+Paging uses hit notifications to guide eviction~\cite{fiat1991marking,mcgeoch1991strongly,achlioptas2000competitive}, but a vertex update may hit many caches at once. Avoiding per-edge hit access separates linear from logarithmic competitive ratios, depending on how much vertex-local state is recorded.
+
+\subsection{Lower bound for hit-oblivious policies}
+\input{sections/statements/oblivlb}
+
+\paragraph{Scope and interface motivation.}
+A standalone weighted star admits $O(D)$ updates for any $d$ by maintaining $S=\sum_i w_i V[i]$ and $Q=\langle V[c],S\rangle$ at center $c$. The bound concerns orientation-based maintenance with zero hit access, in which a pure hit uses only vertex-local data to update the payload and $Q$, with no incoming-edge reads, control writes or random-tape advance. This lets a join-aggregate engine keep the replacement path read-only on hits, avoiding locks and dirty cache lines for per-edge metadata at hot vertices. At $B=d$ the star gives a $d/4$ lower bound at equal capacity; on general graphs $K=d$ allows live out-degree up to $\alpha+d$.
+
+\begin{proof}
+Set $k=B-d$. Give center $c$ payload $V[c]=\Delta=(1,0,\ldots,0)$, all $B+1$ leaves $L$ zero initial payloads, and every edge $w_e=1$. A request $\ell^\pm=((\ell,+\Delta),(\ell,-\Delta))$ changes $Q$ on both updates, $0\to1\to0$, since $\langle V[c],\Delta\rangle=1$. Every pair restores $V[\ell]$, $\SigIn[c]$ and $Q$ to zero regardless of flips. A cached leaf $u$ has $c\to u$ and sees $\SigIn[u]=V[c]$, so both updates there are pure hits and all orientations, leaf sums and control state stay fixed; deleting this pair preserves the complete state at the next request. A pair starting on an exposed leaf is a miss and costs at least one.
+
+\emph{Input distribution.} Draw $R$ independent phases in advance. For phase $r$ draw $N=2d^2$ independent uniform permutations $\tilde\pi_{r,1},\ldots,\tilde\pi_{r,N}$ of $L$ and, independently, a uniform set $C_r$ of $k+1$ cold leaves. Each round deletes $C_r$ from its permutation and requests the remaining $d$ leaves in order. Conditional on $H_r=L\setminus C_r$, the rounds are independent uniform permutations of $H_r$.
+
+A miss can reveal information about other leaves. If exactly two leaves are exposed at the start of a round, either can miss first when both are hot, but the hot one must miss first otherwise. We therefore need an order independent of the cold set.
+
+\emph{All-hot full-permutation coupling.} Fix the algorithm's random tape and all earlier phases, which fixes the starting state of phase $r$. Condition also on its full permutations, leaving $C_r$ uniform. Simulate the policy from that state on all $N$ full permutations, treating every leaf as hot (Figure~\ref{fig:proof-timeline}b). Record each leaf the first time it misses, in chronological order, obtaining $z_1,\ldots,z_s$. Append leaves that never missed in increasing index order. This complete order is independent of $C_r$. Let
+\[
+ \tau^*=\min\{i:z_i\in C_r\}.
+\]
+The index counts distinct leaves in the completed order, so $\tau^*\le d+1$.
+
+Compare the simulation with the actual phase up to, but excluding, the simulated first miss of $z_{\tau^*}$ if $\tau^*\le s$, and through the end otherwise. Every deleted pair in this prefix is a cached pair in the simulation, since any earlier cold miss would give a smaller rank. Induct on simulated pairs: a deleted pair leaves the state unchanged by strict hit-obliviousness and cancellation, and each retained pair encounters the same state and the same input in both runs, so it makes exactly the same transitions, including any decision to bypass a request or flip unrelated edges. The absence of a readable clock matters here because the two runs can have different lengths.
+
+If $\tau^*\le s$, the actual phase pays for at least the $\tau^*-1$ distinct hot first misses before the stopping point; otherwise all simulated misses survive. Every full round has a miss, since a round with only hits would retain a fixed orientation while visiting all $B+1$ leaves with just $B$ slots. In this case the phase costs at least $N\ge d\ge\tau^*-1$. These cases prove the pointwise bound $\mathrm{ALG}_r\ge\tau^*-1$ even if the simulation never misses on a cold leaf.
+
+In the completed order, the $k+1$ cold positions divide $d$ hot positions into $k+2$ gaps including the two ends. Every weak composition of $d$ into these gaps corresponds to one choice of cold positions, so the gaps have equal expectation. The first gap is $\tau^*-1$. Hence the conditional expected cost is at least $d/(k+2)$, which survives averaging over all conditioning, including the tape.
+
+\emph{Offline cost.} At the first update of phase $r$, switch the cached set to $H_r$ and leave it fixed for the rest of the phase. The only possible traversal at the boundary belongs to an edge being reversed, so service fuses with the change. Filling initially costs $d$, and later boundaries cost $2|H_r\setminus H_{r-1}|\le 2(k+1)$ because each new hot leaf was previously cold. This is a feasible atomic transition and uses no free initialization. For every sampled stream,
+\[
+ \OPTMone\le d+2(k+1)(R-1).
+\]
+If a competitive bound with factor $\rho$ and fixed additive constant $a$ held on every oblivious input, averaging would give
+\[
+ \frac{Rd}{k+2}\le \rho\bigl(d+2(k+1)(R-1)\bigr)+a.
+\]
+Divide by $R$ and let $R$ grow to obtain the stated bound.
+\end{proof}
+
+When $B-d=o(\sqrt{d/\log d})$, the lower bound is therefore $\omega(\log d)$.
+
+\subsection{Harmonic upper bound via vertex timestamps}
+Even an inverse pair leaves a timestamp. We use one such word per vertex to implement the marking rule of Fiat et al.~\cite{fiat1991marking}, analyzed by Achlioptas et al.~\cite{achlioptas2000competitive}, on all projected streams at once.
+
+\input{sections/statements/mark}
+
+\begin{proof}
+Because the policy changes only victim selection and scalar timestamps, structural correctness and degree bounds follow from Proposition~\ref{prop:invariants}. At a full cache the scan compares the last update time of each resident's home tail with the head's epoch. For $h>0$ unmarked residents, the $i$th eligible record survives reservoir sampling with probability
+\[
+ \frac1i\prod_{j=i+1}^h(1-1/j)=\frac1h.
+\]
+If none is eligible, advance the epoch to the current time; by simplicity no resident shares the absent edge's requesting tail, so all residents are now unmarked and a uniform index suffices. The scan uses $O(K)$ work and constant extra space. Timestamps must be exact: the general intrusive representation uses unsigned 64-bit timestamps for $U<2^{64}$, and the measured fixed-graph kernel uses signed 32-bit \texttt{int} timestamps and loop bounds, since no measured trace exceeds $10^8$ updates, well below $2^{31}-1$.
+
+\emph{Phases.} Fix $v$ and an interval $I_j$ as in Theorem~\ref{thm:upper}. Ignoring an empty projection, greedily partition its requests into maximal successive phases $P_0,\ldots,P_m$ with at most $d$ distinct edges each, and let $S_i$ be their respective sets of distinct edges. Phase boundaries depend only on the input. Assign phase $P_i$ all steps $T_i$ after its predecessor's last request through its own last request, with $T_0$ starting strictly after $t_j$.
+
+In $P_0$ the empty cache incurs $|S_0|$ misses and no evictions. Every inserted edge is marked since its timestamp exceeds $t_j$ and the old epoch is at most $t_j$. Whenever another phase follows, the preceding one ends with all $d$ of its distinct edges resident and marked. Inductively, the first request of the new phase is absent, so it starts a new epoch, and thereafter a resident is marked exactly when its home tail has been updated in that phase. This equivalence includes hits, since every update to that tail induces the corresponding projected request. Until $d$ edges have been marked, some unmarked resident can be evicted whenever necessary, and once $d$ have been marked, the next distinct request begins another phase. Hence no marked edge is evicted within its phase.
+
+\emph{Expected misses.} For $i>0$ write $c_i=|S_i\setminus S_{i-1}|\ge1$. These clean edges miss once each, whereas a stale edge belongs to both sets. Just before the $\ell$th distinct stale request, suppose $c$ clean edges have appeared. Among the $d-\ell+1$ as yet unrequested edges of $S_{i-1}$, exactly $c$ are absent, uniformly distributed. Initially the missing set is empty: a clean request adds a uniformly chosen resident to it, a stale hit discards a present edge, and a stale miss removes an absent edge while evicting a uniform remaining unmarked resident. In both stale cases the distribution on the remaining edges is invariant under every label permutation, so it remains uniform at its fixed size, while repeated requests cause no change. The oblivious input fixes the next request independently of these choices.
+
+The stale request thus misses with probability $c/(d-\ell+1)$. There are at most $d-c_i$ distinct stale requests. With $M_i$ the misses in $P_i$,
+\[
+ \mathbb E[M_i]\le c_i+\sum_{\ell=1}^{d-c_i}\frac{c_i}{d-\ell+1}
+   =c_i(1+H_d-H_{c_i})\le c_i H_d.
+\]
+
+\emph{Charging adjacent phases.} The leading-group argument gives $|S_0|\le A_v(T_0)+b_j$. For $i>0$ the adjacent phases together request $d+c_i$ distinct edges. At their joint start at most $d$ point out of $v$ offline, and the others each force a charge during the two phases, so $c_i\le A_v(T_{i-1})+A_v(T_i)$. The initial phase appears in at most one adjacent pair, and every other phase in at most two. Since $1+H_d\le 2H_d$, the interval has expected misses at most $2H_d A_v(I_j)+b_j$. We sum over intervals and heads by linearity of expectation; each boundary is used once, and the flush and eviction counts still satisfy $L+J\le M$ pointwise. Consequently
+\[
+ \mathbb E[\ALGMone]\le 2\mathbb E[M]\le4H_d(\OPTMone+\DeltaInit).
+ \qedhere
+\]
+\end{proof}
+
+Thus at $B=d$ the star separates linear and logarithmic ratios. Under our home-plus-cache representation on general graphs, the extra $\alpha$ cannot be eliminated: giving vertex $v$ $\alpha$ outgoing home edges and $d$ incoming leaves yields $\alpha+d$ outgoing edges at $v$ after one update per leaf.
+
+\section{Dynamic Topology Extension}
+\label{sec:dynamic}
+
+We now allow insertions and deletions between vertex updates. An external procedure chooses a feasible home orientation after each topology change, and its recourse $F$ counts switches of surviving edges. We expose this parameter explicitly given the recourse lower bounds studied in a recent preprint by Dhulipala and Gowda~\cite{dhulipala2026recourse}. The extension is for FIFO only, because the static marking proof uses a fixed correspondence between a tail's update history and the requests seen at a head.
+
+\noindent\textbf{Topology operations.}
+The following code uses $S[x]=\SigIn[x]$, $h[x]$ for the home out-degree counter, $H[x]=\Hact[x]$, and inner products for the vector case. A record load returns home endpoints $u,v$, weight $w$ and reverse bit $b$, and, as in the scalar engine, appending to $H$ clears the reverse bit.
+
+\begin{center}
+\scriptsize\ttfamily
+\begin{tabular}{@{}r@{\hspace{5pt}}l@{}}
+\toprule
+\lnum{1} & \textbf{def} insert($u,v,w$)\\
+\lnum{2} & \quad $e\gets$ new($u,v,w,\mathrm{false}$)\\
+\lnum{3} & \quad append($H[u],e$), $h[u]\gets h[u]+1$\\
+\lnum{4} & \quad $S[v]\gets S[v]+wV[u]$\\
+\lnum{5} & \quad $Q\gets Q+w\langle V[u],V[v]\rangle$, \textbf{return} $e$\\[2pt]
+\lnum{6} & \textbf{def} erase($e$)\\
+\lnum{7} & \quad $(u,v,w,b)\gets$ load($e$), unlink(owner($e$),$e$)\\
+\lnum{8} & \quad $(x,y)\gets$ \textbf{if} $b$ \textbf{then} $(v,u)$ \textbf{else} $(u,v)$\\
+\lnum{9} & \quad $S[y]\gets S[y]-wV[x]$\\
+\lnum{10} & \quad $Q\gets Q-w\langle V[u],V[v]\rangle$\\
+\lnum{11} & \quad $h[u]\gets h[u]-1$, free($e$)\\[2pt]
+\lnum{12} & \textbf{def} switch\_home($e$)\\
+\lnum{13} & \quad $(u,v,w,b)\gets$ load($e$), unlink(owner($e$),$e$)\\
+\lnum{14} & \quad \textbf{if} $\neg b$: $S[v]\gets S[v]-wV[u]$, $S[u]\gets S[u]+wV[v]$\\
+\lnum{15} & \quad $h[u]\gets h[u]-1$, $h[v]\gets h[v]+1$\\
+\lnum{16} & \quad $(e.u,e.v)\gets(v,u)$, append($H[v],e$)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A topology step includes all its home changes atomically, and both online and offline algorithms pay one per insertion or deletion. The offline cost $\OPTd$ includes these charges and all fused service and flip costs, including flips of surviving edges at topology steps. Switching a home takes constant record work plus $\Theta(D)$ arithmetic if the edge was live in its old home direction.
+
+\input{sections/statements/dynamic}
+
+\noindent\emph{Proof sketch.}
+Switching a reversed edge leaves the live direction unchanged; otherwise the two partial sums change by the contributions in line~14. In both cases the new owner is $H[v]$, so no reverse slot is needed even if both endpoint caches are full.
+
+Give each fixed-home lifetime a token, so that a switch ends one token and creates another. In a block of $K+1$ misses between updates to $v$, tokens are distinct: a surviving token evicted from the front of a full queue has $K-1$ younger residents behind it, and deleting other entries cannot create such residents. Thus $K$ later misses must precede its next miss. Charge each token born within the block to its insertion or switch. Among tokens already present at the block boundary, at most $d$ can be reversed offline, and each other such token forces a paid traversal or flip before or at its miss. For a leading group, use the boundary charge of Theorem~\ref{thm:upper} for pre-existing tokens and birth charges for the others. The groups are disjoint at each head, and each birth belongs to one head. Summing across disjoint groups and unique heads gives $M\le\gamma(A+|\Eins|+F+\DeltaInit)$, where $|\Eins|,|\Edel|$ count operation multiplicities, $A=\OPTd-|\Eins|-|\Edel|$ covers surviving-edge service and flips, and $\Thome$ charges home maintenance including switch normalizations; charging removals to installations yields the stated bound. \ifdefined\ExtendedReport Appendix~\ref{app:proofs} details the record cases and lifetime accounting.\else The companion technical report in our repository details the record cases and lifetime accounting.\fi

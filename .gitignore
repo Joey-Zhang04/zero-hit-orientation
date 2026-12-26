@@ -1,0 +1,23 @@
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+!runs/**/*.log
+*.out
+*.synctex.gz
+*.toc
+*.build
+
+# Python & OS caches
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# C++ build outputs
+build/
+*.o
+*.so
+*.dylib

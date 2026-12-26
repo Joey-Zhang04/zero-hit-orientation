@@ -1,0 +1,25 @@
+\begin{table}[t]
+\centering
+\caption{Scalar throughput of $\AlgFIFOa$ over Static Degeneracy unless marked IVMe; HF-FIFO loses every single-sum case.}
+\label{tab:scalar}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{0.92}
+\begin{tabularx}{\columnwidth}{Xrrrrr}
+\toprule
+ & \textbf{Integer} & \multicolumn{2}{c}{\textbf{$D=1$}} & \multicolumn{2}{c}{\textbf{Ablation}} \\
+\cmidrule(lr){2-2}\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+\textbf{Graph} & Degen. & Degen. & IVMe & 1 sum & 4 sums \\
+\midrule
+Wiki-Talk & 0.74$\times$ & 0.76$\times$ & 0.71$\times$ & 0.64$\times$ & \textbf{1.22}$\times$ \\
+\rowcolor{pvldbSub}
+Super User & 0.55$\times$ & 0.61$\times$ & 0.58$\times$ & 0.59$\times$ & 0.96$\times$ \\
+Ask Ubuntu & 0.65$\times$ & 0.68$\times$ & 0.65$\times$ & 0.65$\times$ & \textbf{1.02}$\times$ \\
+\rowcolor{pvldbSub}
+Stack Overflow & 0.47$\times$ & 0.55$\times$ & 0.55$\times$ & 0.44$\times$ & 0.88$\times$ \\
+\midrule
+\rowcolor{pvldbHi}
+\textbf{Geo. mean} & 0.59$\times$ & 0.65$\times$ & 0.62$\times$ & 0.58$\times$ & \textbf{1.01}$\times$ \\
+\bottomrule
+\end{tabularx}
+\end{table}

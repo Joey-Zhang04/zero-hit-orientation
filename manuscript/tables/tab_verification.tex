@@ -1,0 +1,31 @@
+\begin{table}[t]
+\centering
+\caption{Finite verification by test and unit of analysis. Invariant counts exclude the adversarial and dynamic tests.}
+\label{tab:verification}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{0.97}
+\begin{tabularx}{\columnwidth}{lXr}
+\toprule
+\textbf{Suite} & \textbf{Unit} & \textbf{Count} \\
+\midrule
+\textbf{Invariants} & States inspected & 92,135 \\
+ & Hits & 27,245 \\
+\rowcolor{pvldbSub}
+\textbf{Static DP} & Regimes & 135 \\
+\rowcolor{pvldbSub}
+ & Sequence--regime pairs & 70,395 \\
+\rowcolor{pvldbSub}
+ & Cases across starts & 867,975 \\
+\textbf{Dynamic DP} & Final states retained & 36 \\
+ & Prefixes checked & 54,000 \\
+ & Evictions & 1,836 \\
+ & Full-cache home switches & 570 \\
+\rowcolor{pvldbSub}
+\textbf{Cyclic stars} & Constructions & 34 \\
+\rowcolor{pvldbSub}
+ & DP cross-checks & 14 \\
+\textbf{Rational analysis} & Adversary degrees & 4 \\
+\bottomrule
+\end{tabularx}
+\end{table}

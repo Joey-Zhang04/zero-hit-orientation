@@ -1,0 +1,4 @@
+\begin{proposition}[Invariants and resource bounds]
+\label{prop:invariants}
+Under the update, access and cost assumptions of Section~\ref{sec:model}, for every simple bipartite graph $S$, real edge weights $w_e$, and integer $K \ge 1$, $\AlgFIFO$ guarantees (i) exact $Q$ and $\SigIn[x]$ at every step, (ii) zero cascading evictions, (iii) zero incoming-edge metadata reads on pure hits, (iv) live maximum out-degree $d^+_t(v) \le \alpha + K$ at all times, (v) worst-case single-update edge touches at most $2\alpha + K$ under $\CostMone$ (and $3\alpha + 2K$ under $\CostMtwo$), and (vi) $O(|V|D + |E|)$ memory independent of $K$.
+\end{proposition}

@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\caption{Rotating star at $K=d$. Work per post-start phase divided by two (mean $\pm$ SD over 96 seeds for randomized policies) tracks $H_d$ for HF-Mark.}
+\label{tab:adversary}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{tabularx}{\columnwidth}{Xrrrr}
+\toprule
+\textbf{$d$} & \textbf{HF-FIFO} & \textbf{HF-Rand} & \textbf{HF-Mark} & \textbf{$H_d$} \\
+\midrule
+2 & 2.000 & 1.985 $\pm$ 0.256 & \textbf{1.502} $\pm$ 0.090 & 1.500 \\
+\rowcolor{pvldbSub}
+4 & 4.000 & 3.885 $\pm$ 0.588 & \textbf{2.084} $\pm$ 0.158 & 2.083 \\
+8 & 8.000 & 7.959 $\pm$ 1.325 & \textbf{2.765} $\pm$ 0.188 & 2.718 \\
+\rowcolor{pvldbHi}
+\textbf{16} & 16.000 & 16.502 $\pm$ 2.711 & \textbf{3.417} $\pm$ 0.258 & 3.381 \\
+\bottomrule
+\end{tabularx}
+\end{table}
